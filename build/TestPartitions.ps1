@@ -39,7 +39,7 @@ function Unique-Names($Names, [string]$Label) {
 
 function Discover-Names([string]$Text) {
     $lines = @($Text -split '\r?\n')
-    $headerPattern = '^Discovered ([1-9][0-9]*) tests in assembly - .+ \(net[0-9.]+\|[A-Za-z0-9]+\)$'
+    $headerPattern = '^Discovered ([1-9][0-9]{0,5}) tests in assembly - .+ \(net[0-9.]+\|[A-Za-z0-9]+\)$'
     $headers = @(for ($index = 0; $index -lt $lines.Count; $index++) {
         if ($lines[$index] -cmatch $headerPattern) { $index }
     })

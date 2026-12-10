@@ -98,6 +98,16 @@ MTP takes other options than VSTest:
 </RunSettings>
 ```
 
+- A focused test (`ftestCase`) with this file fails the run with exit code 8: "It was requested that no focused tests exist, but 1 focused tests were found", and "Zero tests ran". Without the file, the run passes and skips the other tests.
+- The check sees only the tests that `--filter` selects. A focused test outside the filter does not fail a filtered run. The partition flow still finds it, because the partitions together cover the whole inventory.
+- The FAKE target `IntegrationTests` passes the file only when `CI` is set. The ARM64 steps of `.github/workflows/build.yml` pass it with `--settings tests/ci.runsettings`. MTP resolves that path from the working directory and fails with exit code 5 when the file is missing.
+
+## Package versions
+
+`Microsoft.Testing.Platform` and `Microsoft.Testing.Extensions.TrxReport` resolve to 2.5.3. The Expecto adapter pins `Microsoft.Testing.Extensions.VSTestBridge`, `Microsoft.Testing.Platform.MSBuild`, and `Microsoft.Testing.Extensions.Telemetry` to 2.3.3. The mix works. When Dependabot raises `TrxReport`, the integration tests on that PR are the check, because the 2.3.3 MSBuild package generates the entry point.
+
+The telemetry extension comes with the adapter and is on by default. `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` turns it off. The generated READMEs state this.
+
 ## Invariants
 
 - Keep the `test` runner section in each `global.json`. Without it, `dotnet test` uses VSTest, and the .NET 10 SDK and later refuse to run an MTP test app on VSTest.

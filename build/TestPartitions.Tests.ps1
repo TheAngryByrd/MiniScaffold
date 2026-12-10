@@ -182,6 +182,19 @@ $cases = @(
         param($d) $p = Join-Path $d 'discovery.stdout.txt'
         (Get-Content -Raw -LiteralPath $p).Replace("  remaining.two`n", "  remaining.two`n  unknown.case`n") | Set-Content -LiteralPath $p
     } },
+    @{ Name = 'discovery-wrong-summary-count'; Expected = 'Unexpected discovery summary'; Edit = {
+        param($d) $p = Join-Path $d 'discovery.stdout.txt'
+        (Get-Content -Raw -LiteralPath $p).Replace('Discovered 8 tests.', 'Discovered 7 tests.') | Set-Content -LiteralPath $p
+    } },
+    @{ Name = 'discovery-truncated'; Expected = 'Discovery lists fewer tests than its header'; Edit = {
+        param($d) $p = Join-Path $d 'discovery.stdout.txt'
+        $text = Get-Content -Raw -LiteralPath $p
+        [IO.File]::WriteAllText($p, $text.Substring(0, $text.IndexOf('samples.generated builds.Library.B.two')))
+    } },
+    @{ Name = 'discovery-count-overflow'; Expected = 'Unexpected discovery header'; Edit = {
+        param($d) $p = Join-Path $d 'discovery.stdout.txt'
+        (Get-Content -Raw -LiteralPath $p).Replace('Discovered 8 tests in assembly', 'Discovered 2147483648 tests in assembly') | Set-Content -LiteralPath $p
+    } },
     @{ Name = 'discovery-two-assemblies'; Expected = 'Unexpected discovery header'; Edit = {
         param($d) Add-Content -LiteralPath (Join-Path $d 'discovery.stdout.txt') -Value "Discovered 1 tests in assembly - /work/other.dll (net10.0|x64)`n  remaining.one"
     } },

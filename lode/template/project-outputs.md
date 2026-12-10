@@ -7,13 +7,14 @@ Each output contains only an `.fsproj` and its source files. It has no solution,
 | --- | --- | --- |
 | `projLib` | `Content/ProjLib/` | `MyLib.1.fsproj`, `Library.fs` |
 | `projConsole` | `Content/ProjConsole/` | `MyLib.1.fsproj`, `Program.fs` |
-| `projTest` | `Content/ProjTest/` | `MyLib.1.fsproj`, `Main.fs`, `Tests.fs` |
+| `projTest` | `Content/ProjTest/` | `MyLib.1.fsproj`, `Tests.fs` |
 
 ## Contract with the host solution
 
 - Each `.fsproj` omits package versions, so the host solution must use central package management.
 - `ProjLib` targets net10.0 and net11.0 and has no FSharp.Core reference. It relies on the host `src/Directory.Build.targets`.
 - `ProjTest` has no `ProjectReference`. The user adds the reference.
+- `ProjTest` runs on Microsoft.Testing.Platform. The host `global.json` must have the `test` runner section, and the host `Directory.Packages.props` must have a `Microsoft.Testing.Extensions.TrxReport` version and AltCover 9.1.2 or later. A host from an earlier MiniScaffold version has none of these, so restore fails with `NU1010`. `docsSrc/How_Tos/add-a-testing-project.md` lists the changes. See [../tests/test-platform.md](../tests/test-platform.md).
 
 ```mermaid
 flowchart LR

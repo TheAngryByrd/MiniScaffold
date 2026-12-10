@@ -544,19 +544,25 @@ module Assert =
                 )
                 |> Option.map (fun index -> segments[index + 1 ..])
 
+            let isTestAssembly (file: string) =
+                file.Equals($"{testProjectName}.dll", System.StringComparison.OrdinalIgnoreCase)
+
             match afterBin with
-            | Some [| _configuration; framework; _assembly |] -> framework
-            | Some [| _configuration; framework; instrumented; _assembly |] when
+            | Some [| _configuration; framework; assembly |] when isTestAssembly assembly ->
+                framework
+            | Some [| _configuration; framework; instrumented; assembly |] when
                 instrumented.StartsWith(
                     "__instrumented_",
                     System.StringComparison.OrdinalIgnoreCase
                 )
+                && isTestAssembly assembly
                 ->
                 framework
             | _ ->
                 failtestf
-                    "%s has a test storage path outside bin/<configuration>/<framework>: %s"
+                    "%s has a test storage path that is not bin/<configuration>/<framework>/%s.dll: %s"
                     trx
+                    testProjectName
                     storage
 
         let passedFrameworks trx =

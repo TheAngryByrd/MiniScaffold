@@ -23,6 +23,23 @@ The test project runs on [Microsoft.Testing.Platform](https://learn.microsoft.co
 4. Optionally, add a reference to the project you want to test.
     - `dotnet add tests/MyNewLibrary.Tests/MyNewLibrary.Tests.fsproj reference src/MyNewLibrary/MyNewLibrary.fsproj`
 
+## Repositories from an earlier MiniScaffold version
+
+A repository from MiniScaffold 0.40 or earlier runs its tests on VSTest. A new `projTest` project does not restore there (`NU1010`), and `dotnet test` cannot run it. Move the repository to Microsoft.Testing.Platform first:
+
+1. In `global.json`, add the runner section after the `sdk` section:
+    ```json
+    "test": {
+        "runner": "Microsoft.Testing.Platform"
+    }
+    ```
+2. In `Directory.Packages.props`, replace the `Microsoft.NET.Test.Sdk` version with `<PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />`, and set `altcover` to `9.1.2` or later.
+3. In each existing test project:
+    - Replace `<GenerateProgramFile>false</GenerateProgramFile>` with `<EnableExpectoTestingPlatformIntegration>true</EnableExpectoTestingPlatformIntegration>`.
+    - Replace the `Microsoft.NET.Test.Sdk` reference with `<PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />`.
+    - Delete `Main.fs` and its `Compile` item. Microsoft.Testing.Platform generates the entry point.
+4. In `build/build.fs`, change `dotnetTest` to call `DotNet.testMTP` with `DotNet.MTPTestTarget.Solution sln`, as the current template does. `DotNet.test` puts its arguments before the solution path, and `dotnet test` then fails with "Specifying a solution for 'dotnet test' should be via '--solution'."
+
 ## Further Reading
 
 - To see adding a corresponding library project see [Adding a library project](add-a-library-project.md).
