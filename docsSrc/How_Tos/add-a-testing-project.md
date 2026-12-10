@@ -33,6 +33,8 @@ To add a test project to such a repository, install the template version that ge
 dotnet new install MiniScaffold::0.40.0-beta001
 ```
 
+This command replaces the installed MiniScaffold version. To go back, install the current version again with `dotnet new install MiniScaffold::<version>`.
+
 To move such a repository to Microsoft.Testing.Platform, generate a new repository with the current template and compare the two. The move changes the SDK in `global.json`, the package versions in `Directory.Packages.props` (FAKE, Expecto, AltCover, and the Expecto adapter), the test projects, and the `build/` scripts.
 
 ## Further Reading
