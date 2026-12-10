@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#360 Collect coverage in generated CI builds in a git repository](https://github.com/TheAngryByrd/MiniScaffold/pull/369) from @TheAngryByrd
 - [#366 Give generated API reference pages a template without the edit link](https://github.com/TheAngryByrd/MiniScaffold/pull/370) from @TheAngryByrd
 - [#362 Install the latest starship with its install script in the devcontainers](https://github.com/TheAngryByrd/MiniScaffold/pull/371) from @TheAngryByrd
+- [Replace dead buildstats.info badges in the README files](https://github.com/TheAngryByrd/MiniScaffold/commit/5c9ee38) from @TheAngryByrd
 
 ## [0.40.0-beta001] - 2026-03-09
 
