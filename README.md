@@ -91,8 +91,7 @@ The scaffold defaults to using the `main` branch for releases. If you release fr
 
 GitHub Actions |
 :---: |
-[![GitHub Actions](https://github.com/TheAngryByrd/MiniScaffold/workflows/Build%20master/badge.svg)](https://github.com/TheAngryByrd/MiniScaffold/actions?query=branch%3Amaster) |
-[![Build History](https://buildstats.info/github/chart/TheAngryByrd/MiniScaffold)](https://github.com/TheAngryByrd/MiniScaffold/actions?query=branch%3Amaster) |
+[![GitHub Actions](https://github.com/TheAngryByrd/MiniScaffold/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/TheAngryByrd/MiniScaffold/actions/workflows/build.yml?query=branch%3Amaster) |
 
 
 ## NuGet
@@ -100,7 +99,7 @@ GitHub Actions |
 
 Stable | Prerelease
 :---: | :---:
-[![NuGet Badge](https://buildstats.info/nuget/MiniScaffold)](https://www.nuget.org/packages/MiniScaffold/) | [![NuGet Badge](https://buildstats.info/nuget/MiniScaffold?includePreReleases=true)](https://www.nuget.org/packages/MiniScaffold/)
+[![NuGet](https://img.shields.io/nuget/v/MiniScaffold)](https://www.nuget.org/packages/MiniScaffold/) | [![NuGet prerelease](https://img.shields.io/nuget/vpre/MiniScaffold)](https://www.nuget.org/packages/MiniScaffold/)
 
 ---
 

@@ -9,13 +9,12 @@
 GitHub Actions |
 :---: |
 [![GitHub Actions](https://github.com/MyGithubUsername/MyLib.1/actions/workflows/build.yml/badge.svg?branch=MyReleaseBranch)](https://github.com/MyGithubUsername/MyLib.1/actions/workflows/build.yml?query=branch%3AMyReleaseBranch) |
-[![Build History](https://buildstats.info/github/chart/MyGithubUsername/MyLib.1)](https://github.com/MyGithubUsername/MyLib.1/actions?query=branch%3AMyReleaseBranch) |
 
 ## NuGet
 
 Package | Stable | Prerelease
 --- | --- | ---
-MyLib.1 | [![NuGet Badge](https://buildstats.info/nuget/MyLib.1)](https://www.nuget.org/packages/MyLib.1/) | [![NuGet Badge](https://buildstats.info/nuget/MyLib.1?includePreReleases=true)](https://www.nuget.org/packages/MyLib.1/)
+MyLib.1 | [![NuGet](https://img.shields.io/nuget/v/MyLib.1)](https://www.nuget.org/packages/MyLib.1/) | [![NuGet prerelease](https://img.shields.io/nuget/vpre/MyLib.1)](https://www.nuget.org/packages/MyLib.1/)
 
 ---
 
