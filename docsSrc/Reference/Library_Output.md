@@ -74,7 +74,6 @@ When you do an initial scaffold, your folder will be filled with this set of fil
     └── tests
         ├── Directory.Build.props
         └── MyLib.1.Tests
-            ├── Main.fs
             ├── MyLib.1.Tests.fsproj
             └── Tests.fs
 

@@ -3,7 +3,8 @@
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <TargetFramework>net10.0</TargetFramework>
-        <GenerateProgramFile>false</GenerateProgramFile>
+        <EnableExpectoTestingPlatformIntegration>true</EnableExpectoTestingPlatformIntegration>
+        <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="FSharp.Core" />
@@ -11,7 +12,7 @@
         <PackageReference Include="MSBuild.StructuredLogger" />
         <PackageReference Include="Fake.Tools.Git" />
         <PackageReference Include="Expecto" />
-        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
         <PackageReference Include="YoloDev.Expecto.TestSdk" />
         <PackageReference Include="YamlDotNet" />
     </ItemGroup>
@@ -30,6 +31,6 @@
         <Compile Include="DependabotPolicyTests.fs" />
         <Compile Include="TrustedPublishingTests.fs" />
         <Compile Include="ReleaseToChangelogTests.fs" />
-        <Compile Include="Main.fs" />
+        <CompileAfter Include="Main.fs" />
     </ItemGroup>
 </Project>

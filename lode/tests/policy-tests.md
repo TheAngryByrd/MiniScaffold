@@ -78,7 +78,7 @@ A `projLib` package in a library or console host must declare README.md and LICE
 Run one group with an Expecto filter, as `.github/workflows/build.yml` does for `console archives`:
 
 ```bash
-dotnet test tests/MiniScaffold.Tests/MiniScaffold.Tests.fsproj --filter 'FullyQualifiedName~console archives' --logger 'trx;LogFilePrefix=testResults'
+dotnet test --project tests/MiniScaffold.Tests/MiniScaffold.Tests.fsproj --filter 'FullyQualifiedName~console archives' --settings tests/ci.runsettings --report-trx --report-trx-filename 'testResults_{asm}_{tfm}.trx'
 ```
 
 ## Related

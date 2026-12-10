@@ -37,6 +37,7 @@ The generated repository includes these directories and files:
 For a solution named `MyCoolNewApp`, the solution file is `MyCoolNewApp.slnx`.
 The application project is `src/MyCoolNewApp/MyCoolNewApp.fsproj`.
 The test project is `tests/MyCoolNewApp.Tests/MyCoolNewApp.Tests.fsproj`.
+The tests run on Microsoft.Testing.Platform. The `test` section of `global.json` selects it.
 
 ## Packages
 

@@ -19,8 +19,8 @@ flowchart LR
 | FSharp.Core | 11.0.101 | 10.0.102 | 10.0.102 |
 | Expecto | 11.1.1 | 11.1.1 | 11.1.1 |
 | YoloDev.Expecto.TestSdk | 0.16.1 | 0.16.1 | 0.16.1 |
-| Microsoft.NET.Test.Sdk | 18.12.0 | 18.12.0 | 18.12.0 |
-| altcover | - | 9.0.189 | 9.0.189 |
+| Microsoft.Testing.Extensions.TrxReport | 2.5.3 | 2.5.3 | 2.5.3 |
+| altcover | - | 9.1.2 | 9.1.2 |
 | Argu | 6.2.5 | - | 6.2.5 |
 | MSBuild.StructuredLogger | 2.3.269 | 2.3.269 | 2.3.269 |
 | FSharp.Analyzers.Build | - | 0.5.0 | 0.5.0 |
@@ -71,8 +71,8 @@ A Release pack writes the SourceLink JSON into each PDB, and the nuspec `reposit
 
 ## AltCover
 
-AltCover 9 writes one `$(TEMP)/tmp*.altcover.runsettings` file for each test run and deletes only that file (`AltCoverDeleteTempRunSettingsFile` in `build/AltCover.proj` of the package).
-The test runs of the two library TFMs can run in parallel with coverage, so `tests/Directory.Build.props` does not change `TestTfmsInParallel`.
+The generated tests run on Microsoft.Testing.Platform, so AltCover 9.1.2 runs each test app under `AltCover Runner` and not through the VSTest target. See [../tests/test-platform.md](../tests/test-platform.md#coverage).
+Each library TFM is its own test app with its own `__Instrumented_<tfm>_<project>` folder and `coverage.<tfm>.xml` report, so MTP can run the two TFMs in parallel with coverage.
 Since AltCover 9, the default is deferred recording at unload or exit time, and one visit for each context (`--all` and `--eager` restore the old counts). Coverage percentages do not change, but visit counts can be lower than AltCover 8 counts.
 The `MyCoolLib` generated build case runs `DotnetTest` with `CI=true` and `ENABLE_COVERAGE=true` in a committed git repository, and requires visited sequence points in the `MyCoolLib` module of `coverage.net10.0.xml` and `coverage.net11.0.xml`. A single run does not prove that the old race is gone, so the evidence for that is the AltCover source. Generated libraries run coverage in the Debug leg of their `build.yml` (see [Coverage with ContinuousIntegrationBuild](#coverage-with-continuousintegrationbuild)). The console build has coverage on unless `DISABLE_COVERAGE` has a true value (`1`, `y`, `yes`, `t`, or `true`).
 

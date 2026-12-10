@@ -516,8 +516,7 @@ module Assert =
             "dependabot.yml should ignore all versions of the expected NuGet packages and nothing else"
 
     let ``tests ran on each target framework`` testProjectName frameworks (d: DirectoryInfo) =
-        let resultsDirectory =
-            Path.Combine(d.FullName, "tests", testProjectName, "TestResults")
+        let resultsDirectory = Path.Combine(d.FullName, "TestResults")
 
         let trxNamespace =
             XNamespace.Get "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"
@@ -526,6 +525,50 @@ module Assert =
             match element.Attribute(XName.Get name) with
             | null -> failtestf "%s has a %s without a %s attribute" trx element.Name.LocalName name
             | attribute -> attribute.Value
+
+        // AltCover runs the copy in bin/<configuration>/<framework>/__Instrumented_<framework>_<project>/
+        let frameworkOfStorage trx (storage: string) =
+            let segments =
+                storage.Split(
+                    [|
+                        '/'
+                        '\\'
+                    |],
+                    System.StringSplitOptions.RemoveEmptyEntries
+                )
+
+            let afterBin =
+                segments
+                |> Array.tryFindIndexBack (fun segment ->
+                    segment.Equals("bin", System.StringComparison.OrdinalIgnoreCase)
+                )
+                |> Option.map (fun index -> segments[index + 1 ..])
+
+            let isTestAssembly =
+                segments
+                |> Array.tryLast
+                |> Option.exists (fun file ->
+                    file.Equals(
+                        $"{testProjectName}.dll",
+                        System.StringComparison.OrdinalIgnoreCase
+                    )
+                )
+
+            match afterBin with
+            | _ when not isTestAssembly -> None
+            | Some [| _configuration; framework; _assembly |] -> Some framework
+            | Some [| _configuration; framework; instrumented; _assembly |] when
+                instrumented.StartsWith(
+                    "__instrumented_",
+                    System.StringComparison.OrdinalIgnoreCase
+                )
+                ->
+                Some framework
+            | _ ->
+                failtestf
+                    "%s has a test storage path outside bin/<configuration>/<framework>: %s"
+                    trx
+                    storage
 
         let passedFrameworks trx =
             let document = XDocument.Load(trx: string)
@@ -537,7 +580,7 @@ module Assert =
                 )
                 |> Seq.map (fun test ->
                     requiredAttribute trx "id" test,
-                    Path.GetFileName(Path.GetDirectoryName(requiredAttribute trx "storage" test))
+                    frameworkOfStorage trx (requiredAttribute trx "storage" test)
                 )
                 |> Map.ofSeq
 
@@ -546,7 +589,7 @@ module Assert =
                 + "UnitTestResult"
             )
             |> Seq.filter (fun result -> requiredAttribute trx "outcome" result = "Passed")
-            |> Seq.map (fun result ->
+            |> Seq.choose (fun result ->
                 let testId = requiredAttribute trx "testId" result
 
                 match Map.tryFind testId frameworkByTest with
@@ -555,7 +598,7 @@ module Assert =
             )
 
         let testedFrameworks =
-            Directory.GetFiles(resultsDirectory, "*.trx")
+            Directory.GetFiles(resultsDirectory, $"testResults_{testProjectName}_*.trx")
             |> Seq.collect passedFrameworks
             |> Set.ofSeq
 

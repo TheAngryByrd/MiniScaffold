@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [Update GitHub Actions and devcontainer features in the generated repositories](https://github.com/TheAngryByrd/MiniScaffold/pull/359) from @TheAngryByrd
 - [#354 Target net10.0 and net11.0 in generated libraries and pin SDK 11](https://github.com/TheAngryByrd/MiniScaffold/pull/363) from @TheAngryByrd
 - [#355 Update packages and .NET tools to current stable versions](https://github.com/TheAngryByrd/MiniScaffold/pull/367) from @TheAngryByrd
+- [#356 Run the root and generated tests on Microsoft.Testing.Platform](https://github.com/TheAngryByrd/MiniScaffold/pull/377) from @TheAngryByrd
 
 ### Added
 - [#358 Keep actions, packages, tools, and devcontainer features current with Dependabot](https://github.com/TheAngryByrd/MiniScaffold/pull/372) from @TheAngryByrd

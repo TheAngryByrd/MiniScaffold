@@ -38,13 +38,21 @@ function Unique-Names($Names, [string]$Label) {
 }
 
 function Discover-Names([string]$Text) {
-    $lines = @($Text -split '\r?\n' | Where-Object { $_.Length -gt 0 })
-    Require ($lines.Count -gt 2 -and $lines[0] -match '^Test run for .+ \(\.NETCoreApp,Version=v[0-9.]+\)$') 'Unexpected discovery preamble'
-    Require ($lines[1] -ceq 'The following Tests are available:') 'Unexpected discovery header'
-    $names = @(foreach ($line in $lines[2..($lines.Count - 1)]) {
-        Require ($line.StartsWith('    ') -and $line.Length -gt 4) "Unexpected discovery line: $line"
-        $line.Substring(4)
+    $lines = @($Text -split '\r?\n')
+    $headers = @(for ($index = 0; $index -lt $lines.Count; $index++) {
+        if ($lines[$index] -cmatch '^Discovered [0-9]+ tests in assembly - ') { $index }
     })
+    Require ($headers.Count -eq 1) 'Unexpected discovery header'
+    $header = $headers[0]
+    Require ($lines[$header] -cmatch '^Discovered ([1-9][0-9]{0,5}) tests in assembly - .+ \(net[0-9.]+\|[A-Za-z0-9]+\)$') 'Unexpected discovery header'
+    $count = [int]$Matches[1]
+    Require ($header + $count -lt $lines.Count) 'Discovery lists fewer tests than its header'
+    $names = @(foreach ($line in $lines[($header + 1)..($header + $count)]) {
+        Require ($line.StartsWith('  ') -and $line.Length -gt 2) "Unexpected discovery line: $line"
+        $line.Substring(2)
+    })
+    $rest = @($lines | Select-Object -Skip ($header + $count + 1) | Where-Object { $_.Length -gt 0 })
+    Require ($rest.Count -eq 1 -and $rest[0] -ceq "Discovered $count tests.") 'Unexpected discovery summary'
     $null = Unique-Names $names 'discovery inventory'
     return ,$names
 }
@@ -399,14 +407,14 @@ Require (Test-Path -LiteralPath $adapter -PathType Leaf) 'Missing Expecto adapte
 $manifest.assemblyPath = $assembly
 $manifest.assemblySha256 = (Get-FileHash -LiteralPath $assembly).Hash
 $manifest.adapterSha256 = (Get-FileHash -LiteralPath $adapter).Hash
-$common = @('test', $Project, '--configuration', $Configuration, '--no-build', '--no-restore')
+$common = @('test', '--project', $Project, '--configuration', $Configuration, '--no-build', '--no-restore', '--no-ansi')
 $discovery = Invoke-Recorded 'discovery' ($common + @('--list-tests'))
 $inventory = Discover-Names $discovery
 $selected = Select-Names $inventory $selection
 $null = Unique-Names $selected 'selected inventory'
 Write-Json (Join-Path $BundleRoot 'inventory.json') $inventory
 Write-Json (Join-Path $BundleRoot 'selected.json') $selected
-$null = Invoke-Recorded 'execution' ($common + @('--filter', $Filter, '--logger', 'console;verbosity=detailed', '--logger', 'trx;LogFileName=outer.trx', '--results-directory', (Join-Path $BundleRoot 'outer'), '--', 'Expecto.fail-on-focused-tests=true'))
+$null = Invoke-Recorded 'execution' ($common + @('--filter', $Filter, '--output', 'Detailed', '--report-trx', '--report-trx-filename', 'outer.trx', '--results-directory', (Join-Path $BundleRoot 'outer'), '--settings', (Join-Path $repository 'tests/ci.runsettings')))
 Require ((Get-FileHash -LiteralPath $assembly).Hash -ceq $manifest.assemblySha256) 'Assembly changed during execution'
 Require ((Get-FileHash -LiteralPath $adapter).Hash -ceq $manifest.adapterSha256) 'Adapter changed during execution'
 Require ((Source-Fingerprint) -ceq $manifest.sourceFingerprint) 'Source changed during execution'

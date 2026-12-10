@@ -22,8 +22,8 @@
     <!-- Tests -->
     <PackageVersion Include="Expecto" Version="11.1.1" />
     <PackageVersion Include="YoloDev.Expecto.TestSdk" Version="0.16.1" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-    <PackageVersion Include="altcover" Version="9.0.189" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
+    <PackageVersion Include="altcover" Version="9.1.2" />
 
     <!-- Build -->
     <PackageVersion Include="Fake.IO.FileSystem" Version="$(FakeVersion)" />

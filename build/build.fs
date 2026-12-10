@@ -390,36 +390,33 @@ let private partitionSelection partition =
 let private integrationTestsAll ctx =
     !!testsGlob
     |> Seq.iter (fun proj ->
-        let runSettingsArgs =
-            if isCI.Value then
-                [
-                    "--"
-                    "Expecto.fail-on-focused-tests=true"
-                ]
-            else
-                []
-
-        DotNet.test
+        DotNet.testMTP
             (fun c -> {
                 c with
-                    Configuration = configuration (ctx.Context.AllExecutingTargets)
-                    Logger = Some "console;verbosity=detailed"
-                    Common =
-                        {
-                            c.Common with
-                                Environment =
-                                    c.Common.Environment
-                                    |> Map.add "MINISCAFFOLD_NUPKG_LOCATION" (getPkgPath ())
+                    Configuration = Some(configuration (ctx.Context.AllExecutingTargets))
+                    Output = Some DotNet.MTPOutputVerbosity.Detailed
+                    TrxReport =
+                        Some {
+                            DotNet.MTPTrxReportOptions.Create() with
+                                FileName = Some "testResults_{asm}_{tfm}.trx"
                         }
-                        |> DotNet.Options.withAdditionalArgs (
+                    ApplicationArguments =
+                        if isCI.Value then
                             [
-                                "--logger"
-                                "trx;LogFilePrefix=testResults"
+                                "--settings"
+                                rootDirectory
+                                </> "tests/ci.runsettings"
                             ]
-                            @ runSettingsArgs
-                        )
+                        else
+                            []
+                    Common = {
+                        c.Common with
+                            Environment =
+                                c.Common.Environment
+                                |> Map.add "MINISCAFFOLD_NUPKG_LOCATION" (getPkgPath ())
+                    }
             })
-            proj
+            (DotNet.MTPTestTarget.Project proj)
     )
 
 let integrationTests ctx =

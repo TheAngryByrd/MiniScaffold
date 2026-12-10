@@ -88,8 +88,9 @@ function New-Bundle([string]$Directory, [string]$Partition, [string]$OperatingSy
         [IO.File]::WriteAllText((Join-Path $Directory "$phase.stdout.txt"), 'synthetic public fixture')
         [IO.File]::WriteAllText((Join-Path $Directory "$phase.stderr.txt"), '')
     }
-    $discovery = "Test run for fixture.dll (.NETCoreApp,Version=v8.0)`nThe following Tests are available:`n" +
-        (($Names | ForEach-Object { '    ' + $_ }) -join "`n") + "`n"
+    $discovery = "Discovering tests from /work/fixture.dll (net10.0|x64)`nInstalling template...`n  -n, --name <name>  template help output`n`n" +
+        "Discovered $($Names.Count) tests in assembly - /work/fixture.dll (net10.0|x64)`n" +
+        (($Names | ForEach-Object { '  ' + $_ }) -join "`n") + "`n`nDiscovered $($Names.Count) tests.`n"
     [IO.File]::WriteAllText((Join-Path $Directory 'discovery.stdout.txt'), $discovery)
     Save-Json (Join-Path $Directory 'manifest.json') $manifest
     Save-Json (Join-Path $Directory 'inventory.json') $Names
@@ -170,7 +171,36 @@ $cases = @(
         param($d) Save-Json (Join-Path $d 'selected.json') @($inventory[0], $inventory[0])
     } },
     @{ Name = 'duplicate-raw-discovery'; Expected = 'Duplicate identity in discovery inventory'; Edit = {
-        param($d) Add-Content -LiteralPath (Join-Path $d 'discovery.stdout.txt') -Value ('    ' + $inventory[0])
+        param($d) $p = Join-Path $d 'discovery.stdout.txt'
+        (Get-Content -Raw -LiteralPath $p).Replace('  remaining.two', '  remaining.one') | Set-Content -LiteralPath $p
+    } },
+    @{ Name = 'discovery-short-list'; Expected = 'Unexpected discovery line:'; Edit = {
+        param($d) $p = Join-Path $d 'discovery.stdout.txt'
+        (Get-Content -Raw -LiteralPath $p).Replace("  remaining.two`n", '') | Set-Content -LiteralPath $p
+    } },
+    @{ Name = 'discovery-extra-line'; Expected = 'Unexpected discovery summary'; Edit = {
+        param($d) $p = Join-Path $d 'discovery.stdout.txt'
+        (Get-Content -Raw -LiteralPath $p).Replace("  remaining.two`n", "  remaining.two`n  unknown.case`n") | Set-Content -LiteralPath $p
+    } },
+    @{ Name = 'discovery-wrong-summary-count'; Expected = 'Unexpected discovery summary'; Edit = {
+        param($d) $p = Join-Path $d 'discovery.stdout.txt'
+        (Get-Content -Raw -LiteralPath $p).Replace('Discovered 8 tests.', 'Discovered 7 tests.') | Set-Content -LiteralPath $p
+    } },
+    @{ Name = 'discovery-truncated'; Expected = 'Discovery lists fewer tests than its header'; Edit = {
+        param($d) $p = Join-Path $d 'discovery.stdout.txt'
+        $text = Get-Content -Raw -LiteralPath $p
+        [IO.File]::WriteAllText($p, $text.Substring(0, $text.IndexOf('samples.generated builds.Library.B.two')))
+    } },
+    @{ Name = 'discovery-count-overflow'; Expected = 'Unexpected discovery header'; Edit = {
+        param($d) $p = Join-Path $d 'discovery.stdout.txt'
+        (Get-Content -Raw -LiteralPath $p).Replace('Discovered 8 tests in assembly', 'Discovered 2147483648 tests in assembly') | Set-Content -LiteralPath $p
+    } },
+    @{ Name = 'discovery-invalid-header-first'; Expected = 'Unexpected discovery header'; Edit = {
+        param($d) $p = Join-Path $d 'discovery.stdout.txt'
+        (Get-Content -Raw -LiteralPath $p).Replace('Discovered 8 tests in assembly', "Discovered 1000000 tests in assembly - other.dll (net10.0|x64)`nDiscovered 8 tests in assembly") | Set-Content -LiteralPath $p
+    } },
+    @{ Name = 'discovery-two-assemblies'; Expected = 'Unexpected discovery header'; Edit = {
+        param($d) Add-Content -LiteralPath (Join-Path $d 'discovery.stdout.txt') -Value "Discovered 1 tests in assembly - /work/other.dll (net10.0|x64)`n  remaining.one"
     } },
     @{ Name = 'hash-mismatch'; Expected = 'Artifact hash mismatch:'; SkipHashes = $true; Edit = {
         param($d) Add-Content -LiteralPath (Join-Path $d 'execution.stdout.txt') -Value 'changed'
