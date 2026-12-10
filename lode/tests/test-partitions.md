@@ -38,8 +38,8 @@ A partitioned run needs exactly one test project and `MINISCAFFOLD_TEST_OS`, `GI
 `Run` mode:
 
 1. Checks HEAD against `SourceRevision` and records a source fingerprint.
-2. Lists the test inventory with `dotnet test --list-tests`.
-3. Runs `dotnet test --no-build --no-restore --filter <canonical>` with `Expecto.fail-on-focused-tests=true` and a TRX logger.
+2. Lists the test inventory with `dotnet test --project <project> --list-tests`. `Discover-Names` skips the output that comes before the single `Discovered N tests in assembly` header, reads the N indented names, and requires `Discovered N tests.` as the last line.
+3. Runs `dotnet test --no-build --no-restore --filter <canonical>` with `--settings tests/ci.runsettings` and `--report-trx --report-trx-filename outer.trx`.
 4. Writes a schema version 2 `manifest.json` with a hash for each artifact.
 
 ## Verify mode

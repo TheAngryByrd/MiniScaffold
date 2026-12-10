@@ -1,73 +1,113 @@
 # Test platform
 
-The root tests and the generated tests run on VSTest.
-`Microsoft.NET.Test.Sdk` starts VSTest, and YoloDev.Expecto.TestSdk 0.16.1 is the Expecto adapter.
-No `global.json` selects Microsoft.Testing.Platform (MTP).
+The root tests and the generated tests run on Microsoft.Testing.Platform (MTP).
+Each `global.json` (root, `Content/Library`, `Content/Console`) selects MTP for `dotnet test`:
+
+```json
+"test": {
+    "runner": "Microsoft.Testing.Platform"
+}
+```
+
+YoloDev.Expecto.TestSdk 0.16.1 is the Expecto adapter. It registers Expecto with MTP through `Microsoft.Testing.Extensions.VSTestBridge`. Expecto 11.1.1 has no MTP code of its own.
+`Microsoft.Testing.Extensions.TrxReport` writes the TRX reports. No project references `Microsoft.NET.Test.Sdk`.
 
 ```mermaid
 flowchart LR
-    DotnetTest["dotnet test"] --> VSTestTarget["MSBuild VSTest target"]
-    VSTestTarget --> AltCover["AltCover replaces VSTest target (generated tests)"]
-    VSTestTarget --> Adapter["expecto.visualstudio.dotnetcore.testadapter.dll"]
-    AltCover --> Adapter
-    Adapter --> Expecto["Expecto tests in the Exe"]
+    DotnetTest["dotnet test (MTP mode)"] --> Build["ComputeRunArguments per project and TFM"]
+    Build -->|"-p:AltCover=true"| Runner["AltCover Runner wraps the test app"]
+    Build -->|no coverage| App["test app (Exe)"]
+    Runner --> App
+    App --> Bridge["VSTestBridge + Expecto adapter"]
+    App --> Trx["TrxReport extension"]
+    Runner --> Coverage["coverage.xml or coverage.tfm.xml, threshold exit code"]
 ```
 
-Each test project is an Expecto `Exe` with its own entry point (`Content/Library/tests/MyLib.1.Tests/Main.fs`):
+## Test project shape
+
+Each test project sets `EnableExpectoTestingPlatformIntegration=true`. The adapter then sets `IsTestingPlatformApplication` and `GenerateProgramFile=false`.
+
+- Generated test projects (`Content/*/tests/MyLib.1.Tests`, `Content/ProjTest`) have no `Main.fs`. MTP generates the entry point.
+- `Content/ProjTest/MyLib.1.fsproj` sets `IsTestProject=true` itself, because it can be created outside `tests/`. The other projects get it from `tests/Directory.Build.props`.
+- `tests/MiniScaffold.Tests` keeps its own entry point for the process capture worker. It sets `GenerateTestingPlatformEntryPoint=false` and compiles `Main.fs` with `CompileAfter`. MTP adds the generated `SelfRegisteredExtensions.fs` as a `Compile` item after the project items, and F# needs it before `Main.fs`.
 
 ```fsharp
-[<EntryPoint>]
-let main argv =
-    Tests.runTestsInAssemblyWithCLIArgs [] argv
+let private runTestApplication argv =
+    task {
+        let! builder = TestApplication.CreateBuilderAsync argv
+        SelfRegisteredExtensions.AddSelfRegisteredExtensions(builder, argv)
+        use! app = builder.BuildAsync()
+        return! app.RunAsync()
+    }
+    |> _.GetAwaiter().GetResult()
 ```
 
-## Why the tests do not use MTP
+## Coverage
 
-AltCover blocks MTP for the generated tests.
-Issue https://github.com/TheAngryByrd/MiniScaffold/issues/356 holds the evidence with source links.
+AltCover 9.1.2 supports MTP (experimental). With `-p:AltCover=true`, AltCover instruments into `bin/<configuration>/<tfm>/__Instrumented_<tfm>_<project>/` and runs the test app under `AltCover Runner`. The runner collects coverage and applies `AltCoverThreshold` after the app exits.
 
-- AltCover 9.0.189 replaces the `VSTest` MSBuild target to instrument and collect (`nupkg/build/AltCover.proj` in the AltCover source).
-- In MTP mode, `dotnet test` does not run the `VSTest` target. `-p:AltCover=true` then writes no coverage file, the tests still pass, and `AltCoverThreshold` does not run.
-- Upstream issue https://github.com/SteveGilham/altcover/issues/270 tracks MTP support.
+- A shortfall fails `dotnet test` with MTP exit code 14 ("One or more code coverage thresholds were not met").
+- AltCover acts only when `IsTestProject=true` is set before NuGet imports the AltCover build files: in the project file or a `Directory.Build.props`, not in `Directory.Build.targets`.
+- `dotnet test --list-tests` also runs under the runner and overwrites the coverage report. The generated `build.fs` never lists tests with coverage on.
+- `AltCoverInPlace` is not supported on MTP. `AltCoverFailFast` and `AltCoverShowSummary` have no effect.
+- TRX `UnitTest/@storage` names the instrumented copy, so the TFM is the folder after `bin/<configuration>/`, not the parent folder of the assembly.
 
-## What changes on MTP
+## Command line
 
-The adapter supports MTP in 0.16.1, through `Microsoft.Testing.Extensions.VSTestBridge` 2.3.3.
-Expecto 11.1.1 has no MTP code of its own.
-A move to MTP must handle these differences:
+The FAKE builds call `DotNet.testMTP` (Fake.DotNet.Cli 6.2.0), not `DotNet.test`:
 
-| Item | VSTest (current) | MTP |
-| --- | --- | --- |
-| Opt-in | none | `"test": { "runner": "Microsoft.Testing.Platform" }` in `global.json` and `EnableExpectoTestingPlatformIntegration=true` |
-| Entry point | own `[<EntryPoint>]`, `GenerateProgramFile=false` | MTP generates one. A custom entry point needs `GenerateTestingPlatformEntryPoint=false` |
-| TRX | `--logger trx` | `Microsoft.Testing.Extensions.TrxReport` and `--report-trx`. `UnitTest/@storage` keeps the TFM output path |
-| Expecto settings | inline `-- Expecto.fail-on-focused-tests=true` | `--settings` file. Inline settings fail with exit code 5 |
-| Discovery output | `The following Tests are available:` | `Discovered N tests in assembly - ...` |
-| Coverage | AltCover through the `VSTest` target | none from AltCover |
+```fsharp
+DotNet.testMTP
+    (fun c -> {
+        c with
+            NoBuild = true
+            Configuration = Some(configuration (ctx.Context.AllExecutingTargets))
+            Properties = coverageProperties
+            TrxReport =
+                Some {
+                    DotNet.MTPTrxReportOptions.Create() with
+                        FileName = Some "testResults_{asm}_{tfm}.trx"
+                }
+    })
+    (DotNet.MTPTestTarget.Solution sln)
+```
 
-`build/TestPartitions.ps1` parses the VSTest discovery output and passes inline Expecto settings.
-`tests/MiniScaffold.Tests/Main.fs` has a worker mode for the process capture tests, so that project needs a custom MTP entry point.
+`DotNet.test` writes its extra arguments before the solution path and adds `/nodeReuse:False`. On MTP, a test app option such as `--report-trx` before a positional path fails with "Specifying a solution for 'dotnet test' should be via '--solution'.", and MTP hands MSBuild switches such as `/nodeReuse:False` to the test apps. `DotNet.testMTP` passes `--solution` or `--project`, and `--property:` for MSBuild properties.
 
-## Options for MTP
+MTP takes other options than VSTest:
 
-The evidence comment https://github.com/TheAngryByrd/MiniScaffold/issues/356#issuecomment-7056883306 compares four options.
-The chosen option is 1.
+| Item | MTP option |
+| --- | --- |
+| TRX | `--report-trx --report-trx-filename testResults_{asm}_{tfm}.trx` |
+| Console detail | `--output Detailed` |
+| Expecto settings | `--settings tests/ci.runsettings`. Inline `-- Expecto.x=y` fails with exit code 5 |
+| Project or solution | `--project <path>` or `--solution <path>`. A positional path fails after a test app option |
+| Discovery | `--list-tests` prints `Discovered N tests in assembly - <path> (<tfm>\|<arch>)`, N indented names, then `Discovered N tests.` |
 
-1. Keep VSTest until AltCover supports MTP (AltCover issue #270). This is the current state.
-2. Move only `tests/MiniScaffold.Tests` to MTP. The root tests do not use coverage, but the partition scripts need a rewrite, and the root and the template then use different platforms.
-3. Replace AltCover in the template with `Microsoft.Testing.Extensions.CodeCoverage`. That package has a Microsoft license file with `requireLicenseAcceptance=true` and no coverage threshold. The maintainer decides on a license change of a template dependency.
-4. Run AltCover in its offline mode: build, instrument in place, run the MTP executable, then collect. Each generated `build.fs` gets these steps for each TFM.
+- MTP writes TRX files to `TestResults/` under the working directory, not under the test project. With more than one test app, it also writes `TestResults/merged/merged-*.trx`. The `testResults*.trx` globs of the reporters skip that file.
+- MSBuild properties pass as `-p:` or `/p:`. A shell that rewrites `/p:` (Git Bash path conversion) breaks them.
+- The test app prints its own output during discovery. `tests/MiniScaffold.Tests` installs the template from a module initializer, so its `--list-tests` output starts with template text. `build/TestPartitions.ps1` reads only the lines from the `Discovered N tests in assembly` header on. See [test-partitions.md](test-partitions.md).
 
-Resume the MTP move when an AltCover release collects coverage under `dotnet test` in MTP mode, or when the maintainer selects option 3.
+`tests/ci.runsettings` holds the CI Expecto setting:
+
+```xml
+<RunSettings>
+    <Expecto>
+        <fail-on-focused-tests>true</fail-on-focused-tests>
+    </Expecto>
+</RunSettings>
+```
 
 ## Invariants
 
-- Keep `Microsoft.NET.Test.Sdk` in each test project while the tests run on VSTest.
-- Do not select MTP in a `global.json` that covers a project with `-p:AltCover=true`. Coverage then stops without an error.
+- Keep the `test` runner section in each `global.json`. Without it, `dotnet test` uses VSTest, and the .NET 10 SDK and later refuse to run an MTP test app on VSTest.
+- Keep `IsTestProject=true` in `tests/Directory.Build.props` and in `Content/ProjTest/MyLib.1.fsproj`. Without it, `-p:AltCover=true` writes no coverage and gives no error.
+- Keep `Main.fs` of `tests/MiniScaffold.Tests` as `CompileAfter`.
 
 ## Related
 
 - [summary.md](summary.md)
 - [test-partitions.md](test-partitions.md)
+- [integration-tests.md](integration-tests.md)
 - [../template/dependencies.md](../template/dependencies.md)
 - [../build/fake-targets.md](../build/fake-targets.md)

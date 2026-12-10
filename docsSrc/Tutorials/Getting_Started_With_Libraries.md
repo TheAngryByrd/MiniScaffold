@@ -77,7 +77,6 @@ This will generate a structure similar to this
     └── tests
         ├── Directory.Build.props
         └── MyCoolNewLib.Tests
-            ├── Main.fs
             ├── Tests.fs
             ├── MyCoolNewLib.Tests.fsproj
 

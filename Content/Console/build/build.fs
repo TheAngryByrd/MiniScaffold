@@ -318,27 +318,24 @@ let dotnetTest ctx =
         |> Seq.map IO.Path.GetFileNameWithoutExtension
         |> String.concat "|"
 
-    DotNet.test
-        (fun c ->
-            let args = [
-                "--no-build"
-                sprintf "/p:AltCover=%b" (not disableCodeCoverage)
-                sprintf "/p:AltCoverThreshold=%d" coverageThresholdPercent
-                sprintf "/p:AltCoverAssemblyExcludeFilter=%s" excludeCoverage
-                "/p:AltCoverLocalSource=true"
-            ]
-
-            {
-                c with
-                    MSBuildParams = disableBinLog c.MSBuildParams
-                    Configuration = configuration (ctx.Context.AllExecutingTargets)
-                    Logger = Some "trx;LogFilePrefix=testResults"
-                    Common =
-                        c.Common
-                        |> DotNet.Options.withAdditionalArgs args
-            }
-        )
-        sln
+    DotNet.testMTP
+        (fun c -> {
+            c with
+                NoBuild = true
+                Configuration = Some(configuration (ctx.Context.AllExecutingTargets))
+                Properties = [
+                    "AltCover", sprintf "%b" (not disableCodeCoverage)
+                    "AltCoverThreshold", string coverageThresholdPercent
+                    "AltCoverAssemblyExcludeFilter", excludeCoverage
+                    "AltCoverLocalSource", "true"
+                ]
+                TrxReport =
+                    Some {
+                        DotNet.MTPTrxReportOptions.Create() with
+                            FileName = Some "testResults_{asm}_{tfm}.trx"
+                    }
+        })
+        (DotNet.MTPTestTarget.Solution sln)
 
 let generateCoverageReport _ =
     let coverageReports =

@@ -429,31 +429,30 @@ let dotnetTest ctx =
     let isGenerateCoverageReport =
         ctx.Context.TryFindTarget("GenerateCoverageReport").IsSome
 
-    let args = [
-        "--no-build"
+    let coverageProperties = [
         if coverageEnabled ctx then
-            sprintf "/p:AltCover=true"
+            "AltCover", "true"
 
             if not isGenerateCoverageReport then
-                sprintf "/p:AltCoverThreshold=%d" coverageThresholdPercent
+                "AltCoverThreshold", string coverageThresholdPercent
 
-            sprintf "/p:AltCoverAssemblyExcludeFilter=%s" excludeCoverage
-            "/p:AltCoverLocalSource=true"
+            "AltCoverAssemblyExcludeFilter", excludeCoverage
+            "AltCoverLocalSource", "true"
     ]
 
-    DotNet.test
-        (fun c ->
-
-            {
-                c with
-                    MSBuildParams = disableBinLog c.MSBuildParams
-                    Configuration = configuration (ctx.Context.AllExecutingTargets)
-                    Logger = Some "trx;LogFilePrefix=testResults"
-                    Common =
-                        c.Common
-                        |> DotNet.Options.withAdditionalArgs args
-            })
-        sln
+    DotNet.testMTP
+        (fun c -> {
+            c with
+                NoBuild = true
+                Configuration = Some(configuration (ctx.Context.AllExecutingTargets))
+                Properties = coverageProperties
+                TrxReport =
+                    Some {
+                        DotNet.MTPTrxReportOptions.Create() with
+                            FileName = Some "testResults_{asm}_{tfm}.trx"
+                    }
+        })
+        (DotNet.MTPTestTarget.Solution sln)
 
 let generateCoverageReport _ =
     let coverageReports =
