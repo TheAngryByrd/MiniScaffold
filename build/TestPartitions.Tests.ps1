@@ -195,6 +195,10 @@ $cases = @(
         param($d) $p = Join-Path $d 'discovery.stdout.txt'
         (Get-Content -Raw -LiteralPath $p).Replace('Discovered 8 tests in assembly', 'Discovered 2147483648 tests in assembly') | Set-Content -LiteralPath $p
     } },
+    @{ Name = 'discovery-invalid-header-first'; Expected = 'Unexpected discovery header'; Edit = {
+        param($d) $p = Join-Path $d 'discovery.stdout.txt'
+        (Get-Content -Raw -LiteralPath $p).Replace('Discovered 8 tests in assembly', "Discovered 1000000 tests in assembly - other.dll (net10.0|x64)`nDiscovered 8 tests in assembly") | Set-Content -LiteralPath $p
+    } },
     @{ Name = 'discovery-two-assemblies'; Expected = 'Unexpected discovery header'; Edit = {
         param($d) Add-Content -LiteralPath (Join-Path $d 'discovery.stdout.txt') -Value "Discovered 1 tests in assembly - /work/other.dll (net10.0|x64)`n  remaining.one"
     } },

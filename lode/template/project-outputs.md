@@ -14,7 +14,7 @@ Each output contains only an `.fsproj` and its source files. It has no solution,
 - Each `.fsproj` omits package versions, so the host solution must use central package management.
 - `ProjLib` targets net10.0 and net11.0 and has no FSharp.Core reference. It relies on the host `src/Directory.Build.targets`.
 - `ProjTest` has no `ProjectReference`. The user adds the reference.
-- `ProjTest` runs on Microsoft.Testing.Platform. The host `global.json` must have the `test` runner section, and the host `Directory.Packages.props` must have a `Microsoft.Testing.Extensions.TrxReport` version and AltCover 9.1.2 or later. A host from an earlier MiniScaffold version has none of these, so restore fails with `NU1010`. `docsSrc/How_Tos/add-a-testing-project.md` lists the changes. See [../tests/test-platform.md](../tests/test-platform.md).
+- `ProjTest` runs on Microsoft.Testing.Platform. Its host must also run its tests on MTP, as a host from the same template version does. A host from MiniScaffold 0.40 or earlier runs VSTest, and the project does not restore there (`NU1010`). `docsSrc/How_Tos/add-a-testing-project.md` tells the user to add the project with the template version that generated the host. Moving such a host to MTP also needs FAKE 6.2.0, which changes `Changelog.New` in `build/Changelog.fs`. See [../tests/test-platform.md](../tests/test-platform.md).
 
 ```mermaid
 flowchart LR

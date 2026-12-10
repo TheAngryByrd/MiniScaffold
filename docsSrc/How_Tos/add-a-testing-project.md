@@ -25,20 +25,15 @@ The test project runs on [Microsoft.Testing.Platform](https://learn.microsoft.co
 
 ## Repositories from an earlier MiniScaffold version
 
-A repository from MiniScaffold 0.40 or earlier runs its tests on VSTest. A new `projTest` project does not restore there (`NU1010`), and `dotnet test` cannot run it. Move the repository to Microsoft.Testing.Platform first:
+A repository from MiniScaffold 0.40 or earlier runs its tests on VSTest. A `projTest` project from the current template runs on Microsoft.Testing.Platform, and it does not restore in such a repository (`NU1010`).
 
-1. In `global.json`, add the runner section after the `sdk` section:
-    ```json
-    "test": {
-        "runner": "Microsoft.Testing.Platform"
-    }
-    ```
-2. In `Directory.Packages.props`, replace the `Microsoft.NET.Test.Sdk` version with `<PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />`, and set `altcover` to `9.1.2` or later.
-3. In each existing test project:
-    - Replace `<GenerateProgramFile>false</GenerateProgramFile>` with `<EnableExpectoTestingPlatformIntegration>true</EnableExpectoTestingPlatformIntegration>`.
-    - Replace the `Microsoft.NET.Test.Sdk` reference with `<PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />`.
-    - Delete `Main.fs` and its `Compile` item. Microsoft.Testing.Platform generates the entry point.
-4. In `build/build.fs`, change `dotnetTest` to call `DotNet.testMTP` with `DotNet.MTPTestTarget.Solution sln`, as the current template does. `DotNet.test` puts its arguments before the solution path, and `dotnet test` then fails with "Specifying a solution for 'dotnet test' should be via '--solution'."
+To add a test project to such a repository, install the template version that generated the repository, then follow the steps above. For example, for a repository from 0.40.0-beta001:
+
+```bash
+dotnet new install MiniScaffold::0.40.0-beta001
+```
+
+To move such a repository to Microsoft.Testing.Platform, generate a new repository with the current template and compare the two. The move changes the SDK in `global.json`, the package versions in `Directory.Packages.props` (FAKE, Expecto, AltCover, and the Expecto adapter), the test projects, and the `build/` scripts.
 
 ## Further Reading
 

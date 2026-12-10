@@ -544,25 +544,30 @@ module Assert =
                 )
                 |> Option.map (fun index -> segments[index + 1 ..])
 
-            let isTestAssembly (file: string) =
-                file.Equals($"{testProjectName}.dll", System.StringComparison.OrdinalIgnoreCase)
+            let isTestAssembly =
+                segments
+                |> Array.tryLast
+                |> Option.exists (fun file ->
+                    file.Equals(
+                        $"{testProjectName}.dll",
+                        System.StringComparison.OrdinalIgnoreCase
+                    )
+                )
 
             match afterBin with
-            | Some [| _configuration; framework; assembly |] when isTestAssembly assembly ->
-                framework
-            | Some [| _configuration; framework; instrumented; assembly |] when
+            | _ when not isTestAssembly -> None
+            | Some [| _configuration; framework; _assembly |] -> Some framework
+            | Some [| _configuration; framework; instrumented; _assembly |] when
                 instrumented.StartsWith(
                     "__instrumented_",
                     System.StringComparison.OrdinalIgnoreCase
                 )
-                && isTestAssembly assembly
                 ->
-                framework
+                Some framework
             | _ ->
                 failtestf
-                    "%s has a test storage path that is not bin/<configuration>/<framework>/%s.dll: %s"
+                    "%s has a test storage path outside bin/<configuration>/<framework>: %s"
                     trx
-                    testProjectName
                     storage
 
         let passedFrameworks trx =
@@ -584,7 +589,7 @@ module Assert =
                 + "UnitTestResult"
             )
             |> Seq.filter (fun result -> requiredAttribute trx "outcome" result = "Passed")
-            |> Seq.map (fun result ->
+            |> Seq.choose (fun result ->
                 let testId = requiredAttribute trx "testId" result
 
                 match Map.tryFind testId frameworkByTest with

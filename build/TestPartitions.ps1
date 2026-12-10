@@ -39,13 +39,12 @@ function Unique-Names($Names, [string]$Label) {
 
 function Discover-Names([string]$Text) {
     $lines = @($Text -split '\r?\n')
-    $headerPattern = '^Discovered ([1-9][0-9]{0,5}) tests in assembly - .+ \(net[0-9.]+\|[A-Za-z0-9]+\)$'
     $headers = @(for ($index = 0; $index -lt $lines.Count; $index++) {
-        if ($lines[$index] -cmatch $headerPattern) { $index }
+        if ($lines[$index] -cmatch '^Discovered [0-9]+ tests in assembly - ') { $index }
     })
     Require ($headers.Count -eq 1) 'Unexpected discovery header'
     $header = $headers[0]
-    $null = $lines[$header] -cmatch $headerPattern
+    Require ($lines[$header] -cmatch '^Discovered ([1-9][0-9]{0,5}) tests in assembly - .+ \(net[0-9.]+\|[A-Za-z0-9]+\)$') 'Unexpected discovery header'
     $count = [int]$Matches[1]
     Require ($header + $count -lt $lines.Count) 'Discovery lists fewer tests than its header'
     $names = @(foreach ($line in $lines[($header + 1)..($header + $count)]) {
