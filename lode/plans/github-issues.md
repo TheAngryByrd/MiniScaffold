@@ -24,7 +24,7 @@ flowchart LR
 ```bash
 gh issue list --state open
 gh issue list --label ready-for-agent
-gh issue view 321
+gh issue view <number>
 ```
 
 ## Related

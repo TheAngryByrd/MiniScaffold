@@ -72,6 +72,10 @@ let tagFromVersionNumber versionNumber = sprintf "v%s" versionNumber
 `README.md` lists the nuget.org policy fields: owner `TheAngryByrd`, repository `MiniScaffold`, workflow `publish.yml`, environment `nuget`.
 The workflow has no stored-key fallback (`README.md`).
 
+The nuget.org policy `MiniScaffold` is active and permanent. It allows only the package `MiniScaffold`, with package owner `theangrybyrd`.
+The `nuget` environment holds the variable `NUGET_USER=theangrybyrd` and no secrets.
+nuget.org limits new API keys to 30 days, so emergency recovery uses a new short-lived scoped key (`docsSrc/How_Tos/release-a-nuget-package.md`).
+
 ## Tests
 
 `ReleasePolicyTests.fs` and `TrustedPublishingTests.fs` check this contract. See [../tests/policy-tests.md](../tests/policy-tests.md).
@@ -79,5 +83,5 @@ The workflow has no stored-key fallback (`README.md`).
 ## Related
 
 - [fake-targets.md](fake-targets.md)
-- [Issue #321](https://github.com/TheAngryByrd/MiniScaffold/issues/321) - the open rollout steps for trusted publishing.
+- [Issue #321](https://github.com/TheAngryByrd/MiniScaffold/issues/321) - the trusted publishing migration and its verification.
 - [../template/library-output.md](../template/library-output.md) - the generated library uses the same contract.
