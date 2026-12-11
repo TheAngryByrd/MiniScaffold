@@ -15,3 +15,4 @@ index: 1
 - [Use a custom release branch](./use-a-custom-release-branch.md)
 - [Release a NuGet package](./release-a-nuget-package.md)
 - [Move release notes to a changelog](./move-release-notes-to-a-changelog.md)
+- [Use code coverage](./use-code-coverage.md)

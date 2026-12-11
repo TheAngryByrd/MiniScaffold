@@ -130,4 +130,15 @@ This takes away the ambiguity that developers face when creating an OSS project.
       </div>
     </div>
   </div>
+  <div class="col">
+    <div class="card h-100">
+      <div class="card-body">
+        <h5 class="card-title">Code Coverage</h5>
+        <p class="card-text">Generate and view the code coverage report for a generated library or console project.</p>
+      </div>
+      <div class="card-footer text-right   border-top-0">
+        <a href="{{root}}How_Tos/use-code-coverage.html" class="btn btn-primary">View Coverage</a>
+      </div>
+    </div>
+  </div>
 </div>
