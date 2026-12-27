@@ -407,29 +407,29 @@ module Assert =
             [ Path.Combine(d.FullName, "tests", testProjectName, "coverage.xml") ]
             d
 
+    let private workflowSteps workflow (d: DirectoryInfo) =
+        File.ReadAllLines(Path.Combine(d.FullName, ".github", "workflows", workflow))
+        |> Array.fold
+            (fun steps line ->
+                match steps with
+                | _ when line.StartsWith("      - ") ->
+                    [ line.Trim() ]
+                    :: steps
+                | step :: rest ->
+                    (line.Trim()
+                     :: step)
+                    :: rest
+                | [] -> []
+            )
+            []
+        |> List.rev
+        |> List.map List.rev
+
     let ``CI workflow collects coverage only in Debug`` (d: DirectoryInfo) =
         let expected = "ENABLE_COVERAGE: ${{ matrix.configuration == 'Debug' }}"
 
-        let steps =
-            File.ReadAllLines(Path.Combine(d.FullName, ".github", "workflows", "build.yml"))
-            |> Array.fold
-                (fun steps line ->
-                    match steps with
-                    | _ when line.StartsWith("      - ") ->
-                        [ line.Trim() ]
-                        :: steps
-                    | step :: rest ->
-                        (line.Trim()
-                         :: step)
-                        :: rest
-                    | [] -> []
-                )
-                []
-            |> List.rev
-            |> List.map List.rev
-
         let coverageByStep =
-            steps
+            workflowSteps "build.yml" d
             |> List.choose (fun step ->
                 match
                     step
@@ -446,6 +446,56 @@ module Assert =
                 "- name: Build via Windows", [ expected ]
             ]
             "The Bash and Windows build steps should each collect coverage in the Debug leg only"
+
+    // BuildDocs runs fsdocs with --clean, which deletes docs/coverage
+    let ``docs workflow publishes the coverage report`` (d: DirectoryInfo) =
+        let steps = workflowSteps "fsdocs-gh-pages.yml" d
+
+        let position name =
+            steps
+            |> List.tryFindIndex (fun step -> List.head step = $"- name: {name}")
+            |> Option.defaultWith (fun () ->
+                failtest $"fsdocs-gh-pages.yml should have the step {name}"
+            )
+
+        let coverage = position "Generate Coverage Report"
+
+        Expect.contains
+            (List.item coverage steps)
+            "run: ./build.sh GenerateCoverageReport"
+            "The coverage step should run the GenerateCoverageReport target"
+
+        Expect.isLessThan
+            (position "Build Docs")
+            coverage
+            "fsdocs-gh-pages.yml should generate the coverage report after it builds the docs"
+
+        Expect.isLessThan
+            coverage
+            (position "Upload artifact")
+            "fsdocs-gh-pages.yml should generate the coverage report before it uploads the docs"
+
+    let ``docs index links to the coverage report`` (d: DirectoryInfo) =
+        let index = File.ReadAllText(Path.Combine(d.FullName, "docs", "index.html"))
+
+        let linkRoot page =
+            let link =
+                System.Text.RegularExpressions.Regex.Match(
+                    index,
+                    $"href=\"([^\"]*){System.Text.RegularExpressions.Regex.Escape page}\""
+                )
+
+            Expect.isTrue link.Success $"docs/index.html should link to {page}"
+            link.Groups[1].Value
+
+        Expect.equal
+            (linkRoot "coverage/index.html")
+            (linkRoot "reference/index.html")
+            "The coverage link should use the same root as the API reference link"
+
+        Expect.isTrue
+            (File.Exists(Path.Combine(d.FullName, "docs", "coverage", "index.html")))
+            "The coverage link should point to docs/coverage/index.html"
 
     let ``dependabot config covers the generated repository``
         (ignoredNuGet: string list)

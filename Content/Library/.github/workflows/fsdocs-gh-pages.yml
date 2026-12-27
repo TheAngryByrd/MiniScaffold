@@ -41,6 +41,9 @@ jobs:
           chmod +x ./build.sh
           ./build.sh builddocs
 
+      - name: Generate Coverage Report
+        run: ./build.sh GenerateCoverageReport
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
