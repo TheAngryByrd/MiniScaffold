@@ -20,13 +20,16 @@ let private asksForHelp (argv: string array) =
 
 let private printsInformation (options: CommandLineOptions) =
     options.PrintInformation
-    || options.ListBenchmarkCaseMode <> ListBenchmarkCaseMode.Disabled
+    || options.ListBenchmarkCaseMode
+       <> ListBenchmarkCaseMode.Disabled
 
 [<EntryPoint>]
 let main argv =
-    let switcher = BenchmarkSwitcher.FromAssembly(typeof<SayBenchmarks>.Assembly)
+    let switcher = BenchmarkSwitcher.FromAssembly(typeof<HashingBenchmarks>.Assembly)
     let summaries = List.ofSeq (switcher.Run(argv))
-    let struct (parsed, _, options) = ConfigParser.Parse(argv, NullLogger.Instance, null)
+
+    let struct (parsed, _, options) =
+        ConfigParser.Parse(argv, NullLogger.Instance, null)
 
     match summaries with
     | [] when not parsed -> if asksForHelp argv then 0 else 1

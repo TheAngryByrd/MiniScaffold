@@ -18,6 +18,7 @@ flowchart LR
 ## Project
 
 - `benchmarks/MyLib.1.Benchmarks/MyLib.1.Benchmarks.fsproj` is an `Exe` on `net10.0` that references `src/MyLib.1`. `MyLib.1.slnx` lists it in the `/benchmarks/` folder, so `DotnetBuild` and `DotnetPack` build it.
+- `HashingBenchmarks.fs` is the example from the BenchmarkDotNet getting-started guide: `SHA256.HashData` (`Baseline = true`) against `MD5.HashData`, with `[<Params(1000, 10000)>]` and data from `Random(42)` in `[<GlobalSetup>]`. `[<MemoryDiagnoser>]` adds the allocation columns. The run has four cases, so the chart has four series. The example does not call `src`, but the project reference stays, so a user can add benchmarks of the library.
 - `benchmarks/Directory.Build.props` imports the root props and sets `IsPackable=false` and `IsTestProject=false`. `DotnetPack` makes no benchmark package, and `dotnet test` skips the project.
 - The project has no analyzers and no `TreatWarningsAsErrors`, as in `tests/`. Format on build runs on it, because the root `Directory.Build.targets` applies to every `.fsproj`.
 - FSharp.Core comes through the `src` project reference. `BenchmarkDotNet` `0.15.8` is in `Directory.Packages.props`. Its 24 restored packages had no NuGet advisory when the version was chosen, so `NuGetAuditMode=all` in CI does not fail restore.

@@ -132,8 +132,10 @@ The test projects run on [Microsoft.Testing.Platform](https://learn.microsoft.co
 
 The `benchmarks` folder holds [BenchmarkDotNet](https://benchmarkdotnet.org/) projects. The benchmark projects target `net10.0`.
 
+`benchmarks/MyLib.1.Benchmarks/HashingBenchmarks.fs` is an example. It compares SHA256 and MD5 for inputs of 1,000 and 10,000 bytes. SHA256 is the baseline, so the results show the ratio of MD5 to SHA256. Replace the example with benchmarks of the code in `src`. The project already references `src/MyLib.1`.
+
 - `./build.sh RunBenchmarks` runs all benchmarks. On Windows, use `build.cmd RunBenchmarks`.
-- Put BenchmarkDotNet [arguments](https://benchmarkdotnet.org/articles/guides/console-args.html) after `--`. For example, `./build.sh RunBenchmarks -- --job Dry --filter "*Say*"` runs the matching benchmarks one time.
+- Put BenchmarkDotNet [arguments](https://benchmarkdotnet.org/articles/guides/console-args.html) after `--`. For example, `./build.sh RunBenchmarks -- --job Dry --filter "*Hashing*"` runs the matching benchmarks one time.
 - If you do not give `--filter`, `--anyCategories`, `--allCategories`, or `--attribute`, the target adds `--filter "*"`.
 - BenchmarkDotNet writes the results to `BenchmarkDotNet.Artifacts/`. Git ignores this folder.
 

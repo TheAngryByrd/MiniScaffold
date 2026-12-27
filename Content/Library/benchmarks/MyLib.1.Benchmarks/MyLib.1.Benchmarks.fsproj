@@ -11,7 +11,7 @@
         <PackageReference Include="BenchmarkDotNet" />
     </ItemGroup>
     <ItemGroup>
-        <Compile Include="SayBenchmarks.fs" />
+        <Compile Include="HashingBenchmarks.fs" />
         <Compile Include="Program.fs" />
     </ItemGroup>
 </Project>

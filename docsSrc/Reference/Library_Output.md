@@ -40,9 +40,9 @@ When you do an initial scaffold, your folder will be filled with this set of fil
     ├── benchmarks
     │   ├── Directory.Build.props
     │   └── MyLib.1.Benchmarks
+    │       ├── HashingBenchmarks.fs
     │       ├── MyLib.1.Benchmarks.fsproj
-    │       ├── Program.fs
-    │       └── SayBenchmarks.fs
+    │       └── Program.fs
     ├── build
     │   ├── Changelog.fs
     │   ├── FsDocs.fs
