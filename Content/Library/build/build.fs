@@ -534,7 +534,13 @@ let benchmarkArguments (arguments: string list) =
         "--attribute"
     ]
 
-    let isFilter argument = List.contains argument filterOptions
+    let isFilter (argument: string) =
+        let option = argument.Split('=').[0]
+
+        filterOptions
+        |> List.exists (fun filterOption ->
+            String.Equals(option, filterOption, StringComparison.OrdinalIgnoreCase)
+        )
 
     if List.exists isFilter arguments then
         arguments
@@ -544,6 +550,15 @@ let benchmarkArguments (arguments: string list) =
             "--filter"
             "*"
         ]
+
+// The BenchmarkDotNet child build gets MSBuild properties only from the environment
+let benchmarkDotnetOptions (o: DotNet.Options) = {
+    o with
+        WorkingDirectory = rootDirectory
+        Environment =
+            o.Environment
+            |> Map.add "FormatOnBuild" "false"
+}
 
 let runBenchmarks (ctx: TargetParameter) =
     let benchmarkArgs = benchmarkArguments ctx.Context.Arguments
@@ -560,12 +575,11 @@ let runBenchmarks (ctx: TargetParameter) =
                 project
                 "--configuration"
                 "Release"
-                "-p:FormatOnBuild=false"
                 "--"
                 yield! benchmarkArgs
             ]
 
-        dotnet.run (DotNet.Options.withWorkingDirectory rootDirectory) args.ToStartInfo
+        dotnet.run benchmarkDotnetOptions args.ToStartInfo
         |> failOnBadExitAndPrint
     )
 

@@ -23,7 +23,7 @@ flowchart LR
 - FSharp.Core comes through the `src` project reference. `BenchmarkDotNet` `0.15.8` is in `Directory.Packages.props`. Its 24 restored packages had no NuGet advisory when the version was chosen, so `NuGetAuditMode=all` in CI does not fail restore.
 - One TFM keeps the benchmark job short, and the chart has one series for each benchmark. `net10.0` is the LTS runtime that `build/build.fsproj` also needs, so each workflow already installs it.
 
-`Program.fs` uses `BenchmarkSwitcher`, so `--filter`, `--job`, `--exporters`, `--list`, and the other console arguments work. It returns 1 when a summary has critical validation errors or a failed report. It also returns 1 when the run makes no summary, for example after an argument error or a filter that matches nothing, unless an argument is `--help`, `-h`, `-?`, `--list`, `--info`, or `--version`:
+`Program.fs` uses `BenchmarkSwitcher`, so `--filter`, `--job`, `--exporters`, `--list`, and the other console arguments work. It returns 1 when a summary has critical validation errors or a failed report. When the run makes no summary, it asks `ConfigParser.Parse` (public in 0.15.8) for the parse result. It returns 1 for a parse error, except for `--help` and `--version`, which the parser also reports as a failure. It returns 0 for `--list` and `--info`, and 1 for a filter that matches nothing. `-h` hides columns in BenchmarkDotNet, so it is not a help option:
 
 ```fsharp
 let private failed (summary: Summary) =
@@ -40,8 +40,8 @@ let private failed (summary: Summary) =
 
 - `runBenchmarks` runs `dotnet run --project <proj> --configuration Release -- <args>` for each `benchmarks/**/*.??proj` outside `bin/` and `obj/`, with the repository root as working directory. With `--keepFiles`, BenchmarkDotNet keeps its generated `.csproj` under `bin/`, and the target must not run it. BenchmarkDotNet therefore writes `BenchmarkDotNet.Artifacts/` at the root. `.gitignore` ignores it.
 - The FAKE arguments after `--` go to BenchmarkDotNet: `./build.sh RunBenchmarks -- --job Dry`. FAKE takes `[--] [<targetargs>...]`, and `ctx.Context.Arguments` holds them.
-- `benchmarkArguments` adds `--filter *` when no argument is `-f`, `--filter`, `--anyCategories`, `--allCategories`, or `--attribute`. Without a filter, `BenchmarkSwitcher` asks on the console which benchmark to run. BenchmarkDotNet joins two or more filters as a union, so an added `*` would select every benchmark.
-- `runBenchmarks` passes `-p:FormatOnBuild=false` to `dotnet run`. Fantomas must not change tracked files before github-action-benchmark runs `git switch` to the data branch.
+- `benchmarkArguments` adds `--filter *` when no argument is `-f`, `--filter`, `--anyCategories`, `--allCategories`, or `--attribute`. The match ignores case and the `=value` part, as the BenchmarkDotNet parser does. Without a filter, `BenchmarkSwitcher` asks on the console which benchmark to run. BenchmarkDotNet joins two or more filters as a union, so an added `*` would select every benchmark.
+- `runBenchmarks` sets the environment variable `FormatOnBuild=false` for `dotnet run`. BenchmarkDotNet builds its generated project in a child process, and that build gets the property only from the environment. Fantomas must not change tracked files before github-action-benchmark runs `git switch` to the data branch.
 - BenchmarkDotNet prints `DEBUG` on the Host line of a Release run. The F# compiler sets JIT tracking in `DebuggableAttribute` whenever it writes a PDB, and BenchmarkDotNet reports JIT tracking as `DEBUG`. The JIT optimizer stays on, so `JitOptimizationsValidator` passes and the results are valid.
 - `Clean` also deletes `bin` and `obj` of the benchmark projects. It keeps `BenchmarkDotNet.Artifacts/`.
 
@@ -61,7 +61,7 @@ fi
 ```
 
 - The copy runs after `./build.sh builddocs`, because fsdocs cleans `docs/` (`Clean = Some true`).
-- `fsdocs-gh-pages.yml` also runs on `workflow_run` of `Benchmark` (types `completed`, branch `MyReleaseBranch`). Its `build` job runs only when the event is not `workflow_run` or the run concluded `success`. A `workflow_run` run uses the workflow file of the default branch. The checkout step sets `ref` to `github.event.workflow_run.head_sha`, so the job builds the release branch commit that the benchmark run measured.
+- `fsdocs-gh-pages.yml` also runs on `workflow_run` of `Benchmark` (types `completed`, branch `MyReleaseBranch`). Its `build` job runs only when the event is not `workflow_run` or the run concluded `success`. A `workflow_run` run uses the workflow file of the default branch. For a `workflow_run` event, the checkout step sets `ref` to `MyReleaseBranch`, so the job builds the current release branch head. A benchmark run that finishes late therefore cannot deploy older docs over newer docs.
 - The docs index has a Benchmarks card that links to `{{root}}benchmarks/index.html`. The link is broken until the first benchmark run on the release branch.
 
 ### github-action-benchmark facts (v1.22.2, `src/write.ts`)
