@@ -134,7 +134,7 @@ The `benchmarks` folder holds [BenchmarkDotNet](https://benchmarkdotnet.org/) pr
 
 - `./build.sh RunBenchmarks` runs all benchmarks. On Windows, use `build.cmd RunBenchmarks`.
 - Put BenchmarkDotNet [arguments](https://benchmarkdotnet.org/articles/guides/console-args.html) after `--`. For example, `./build.sh RunBenchmarks -- --job Dry --filter "*Say*"` runs the matching benchmarks one time.
-- If you do not give `--filter`, the target adds `--filter "*"`.
+- If you do not give `--filter`, `--anyCategories`, `--allCategories`, or `--attribute`, the target adds `--filter "*"`.
 - BenchmarkDotNet writes the results to `BenchmarkDotNet.Artifacts/`. Git ignores this folder.
 
 The [Benchmark workflow](https://github.com/MyGithubUsername/MyLib.1/blob/MyReleaseBranch/.github/workflows/benchmark.yml) runs the benchmarks on each push to `MyReleaseBranch`. It uses [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) to keep the results:

@@ -526,9 +526,15 @@ let watchTests _ =
     cancelEvent.Cancel <- true
 
 let benchmarkArguments (arguments: string list) =
-    let isFilter (argument: string) =
-        argument.StartsWith("-f", StringComparison.Ordinal)
-        || argument.StartsWith("--filter", StringComparison.Ordinal)
+    let filterOptions = [
+        "-f"
+        "--filter"
+        "--anyCategories"
+        "--allCategories"
+        "--attribute"
+    ]
+
+    let isFilter argument = List.contains argument filterOptions
 
     if List.exists isFilter arguments then
         arguments
@@ -550,6 +556,7 @@ let runBenchmarks (ctx: TargetParameter) =
                 project
                 "--configuration"
                 "Release"
+                "-p:FormatOnBuild=false"
                 "--"
                 yield! benchmarkArgs
             ]

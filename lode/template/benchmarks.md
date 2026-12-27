@@ -40,7 +40,9 @@ let private failed (summary: Summary) =
 
 - `runBenchmarks` runs `dotnet run --project <proj> --configuration Release -- <args>` for each `benchmarks/**/*.??proj`, with the repository root as working directory. BenchmarkDotNet therefore writes `BenchmarkDotNet.Artifacts/` at the root. `.gitignore` ignores it.
 - The FAKE arguments after `--` go to BenchmarkDotNet: `./build.sh RunBenchmarks -- --job Dry`. FAKE takes `[--] [<targetargs>...]`, and `ctx.Context.Arguments` holds them.
-- `benchmarkArguments` adds `--filter *` when no argument starts with `-f` or `--filter`. Without a filter, `BenchmarkSwitcher` asks on the console which benchmark to run.
+- `benchmarkArguments` adds `--filter *` when no argument is `-f`, `--filter`, `--anyCategories`, `--allCategories`, or `--attribute`. Without a filter, `BenchmarkSwitcher` asks on the console which benchmark to run. BenchmarkDotNet joins two or more filters as a union, so an added `*` would select every benchmark.
+- `runBenchmarks` passes `-p:FormatOnBuild=false` to `dotnet run`. Fantomas must not change tracked files before github-action-benchmark runs `git switch` to the data branch.
+- BenchmarkDotNet prints `DEBUG` on the Host line of a Release run. The F# compiler sets JIT tracking in `DebuggableAttribute` whenever it writes a PDB, and BenchmarkDotNet reports JIT tracking as `DEBUG`. The JIT optimizer stays on, so `JitOptimizationsValidator` passes and the results are valid.
 - `Clean` also deletes `bin` and `obj` of the benchmark projects. It keeps `BenchmarkDotNet.Artifacts/`.
 
 ## Result storage
@@ -59,7 +61,7 @@ fi
 ```
 
 - The copy runs after `./build.sh builddocs`, because fsdocs cleans `docs/` (`Clean = Some true`).
-- `fsdocs-gh-pages.yml` also runs on `workflow_run` of `Benchmark` (types `completed`, branch `MyReleaseBranch`). Its `build` job runs only when the event is not `workflow_run` or the run concluded `success`. A `workflow_run` run uses the workflow file and the commit of the default branch.
+- `fsdocs-gh-pages.yml` also runs on `workflow_run` of `Benchmark` (types `completed`, branch `MyReleaseBranch`). Its `build` job runs only when the event is not `workflow_run` or the run concluded `success`. A `workflow_run` run uses the workflow file of the default branch. The checkout step sets `ref` to `github.event.workflow_run.head_sha`, so the job builds the release branch commit that the benchmark run measured.
 - The docs index has a Benchmarks card that links to `{{root}}benchmarks/index.html`. The link is broken until the first benchmark run on the release branch.
 
 ### github-action-benchmark facts (v1.22.2, `src/write.ts`)
