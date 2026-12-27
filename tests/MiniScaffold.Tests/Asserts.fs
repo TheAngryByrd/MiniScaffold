@@ -447,6 +447,7 @@ module Assert =
             ]
             "The Bash and Windows build steps should each collect coverage in the Debug leg only"
 
+    // BuildDocs runs fsdocs with --clean, which deletes docs/coverage
     let ``docs workflow publishes the coverage report`` (d: DirectoryInfo) =
         let steps = workflowSteps "fsdocs-gh-pages.yml" d
 
