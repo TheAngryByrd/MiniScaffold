@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- [#226 Link the code coverage report from the generated documentation index](https://github.com/TheAngryByrd/MiniScaffold/issues/226) from @TheAngryByrd
+- [#226 Link the code coverage report from the generated documentation index](https://github.com/TheAngryByrd/MiniScaffold/pull/381) from @TheAngryByrd
 
 ## [0.40.0-beta002] - 2026-12-10
 
