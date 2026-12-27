@@ -7,9 +7,10 @@
 
 - `src/MyLib.1/` - the library. Targets `$(LibraryTargetFrameworks)`, which is net10.0 and net11.0.
 - `tests/MyLib.1.Tests/` - Expecto tests on `$(LibraryTargetFrameworks)`, with AltCover coverage. `dotnet test` runs the tests once for each framework.
+- `benchmarks/MyLib.1.Benchmarks/` - BenchmarkDotNet benchmarks on `net10.0` only. See [benchmarks.md](benchmarks.md).
 - `build/` - `build.fs`, `Changelog.fs`, `FsDocs.fs`, and `build.fsproj` (net10.0).
 - `docsSrc/` - fsdocs source for the generated documentation site.
-- `.github/workflows/` - `build.yml`, `publish.yml`, and `fsdocs-gh-pages.yml`.
+- `.github/workflows/` - `build.yml`, `publish.yml`, `fsdocs-gh-pages.yml`, and `benchmark.yml`.
 - `.github/dependabot.yml` - weekly updates of actions, NuGet packages and tools, devcontainer features, and the `global.json` SDK. FSharp.Core is ignored. See [../ci/dependency-updates.md](../ci/dependency-updates.md#generated-repositories).
 - `MyLib.1.slnx`, `Directory.Packages.props` (central package management), and `global.json` (SDK `11.0.100`).
 
@@ -38,9 +39,12 @@ flowchart LR
     DotnetBuild --> BuildDocs
     DotnetBuild --> WatchDocs
     Clean --> DotnetPack
+    DotnetRestore --> WatchTests
+    DotnetRestore --> RunBenchmarks
 ```
 
 `SourceLinkTest`, `FormatCode`, `RevertChangelog`, and `DeleteChangelogBackupFile` are outside these chains.
+`RunBenchmarks` and `WatchTests` depend only on `DotnetRestore`, so the default `DotnetPack` chain does not run benchmarks. `DotnetBuild` builds the benchmark project in the configuration of the build, because the solution lists it.
 The source states: `// Do NOT put this in the dependency chain` for `RevertChangelog` and `DeleteChangelogBackupFile`.
 
 ## Release contract
@@ -86,10 +90,11 @@ flowchart LR
 - `Directory.Packages.props` sets `RestorePackagesWithLockFile`, and sets `RestoreLockedMode` only when `CI` is `true`. The template ships no `packages.lock.json`, so the first restore creates it. See [dependencies.md](dependencies.md).
 - The generated `build.yml` runs Debug and Release on ubuntu, windows, and macOS, plus a devcontainer job.
 - The generated workflows and devcontainer use the versions in [../ci/action-versions.md](../ci/action-versions.md).
-- `fsdocs-gh-pages.yml` runs `./build.sh builddocs` and deploys `docs/` to GitHub Pages.
+- `fsdocs-gh-pages.yml` runs `./build.sh builddocs`, copies the benchmark results from the `benchmarks` branch to `docs/benchmarks/`, and deploys `docs/` to GitHub Pages. See [benchmarks.md](benchmarks.md).
 
 ## Related
 
 - [template-configuration.md](template-configuration.md)
 - [console-output.md](console-output.md)
+- [benchmarks.md](benchmarks.md) - the benchmark project, `RunBenchmarks`, and the benchmark history.
 - [../tests/policy-tests.md](../tests/policy-tests.md) - GeneratedReleasePolicy and TrustedPublishing tests check this output.

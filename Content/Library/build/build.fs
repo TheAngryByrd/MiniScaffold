@@ -68,6 +68,10 @@ let testsGlob =
     rootDirectory
     </> "tests/**/*.??proj"
 
+let benchmarksGlob =
+    rootDirectory
+    </> "benchmarks/**/*.??proj"
+
 let srcAndTest =
     !!srcGlob
     ++ testsGlob
@@ -313,6 +317,7 @@ let clean _ =
 
     !!srcGlob
     ++ testsGlob
+    ++ benchmarksGlob
     |> Seq.collect (fun p ->
         [
             "bin"
@@ -520,6 +525,39 @@ let watchTests _ =
 
     cancelEvent.Cancel <- true
 
+let benchmarkArguments (arguments: string list) =
+    let isFilter (argument: string) =
+        argument.StartsWith("-f", StringComparison.Ordinal)
+        || argument.StartsWith("--filter", StringComparison.Ordinal)
+
+    if List.exists isFilter arguments then
+        arguments
+    else
+        [
+            yield! arguments
+            "--filter"
+            "*"
+        ]
+
+let runBenchmarks (ctx: TargetParameter) =
+    let benchmarkArgs = benchmarkArguments ctx.Context.Arguments
+
+    !!benchmarksGlob
+    |> Seq.iter (fun project ->
+        let args =
+            Arguments.OfArgs [
+                "--project"
+                project
+                "--configuration"
+                "Release"
+                "--"
+                yield! benchmarkArgs
+            ]
+
+        dotnet.run (DotNet.Options.withWorkingDirectory rootDirectory) args.ToStartInfo
+        |> failOnBadExitAndPrint
+    )
+
 let dotnetPack ctx =
     // Get release notes with properly-linked version number
     let releaseNotes = Changelog.mkReleaseNotes changelog latestEntry gitHubRepoUrl
@@ -682,6 +720,7 @@ let initTargets () =
     Target.create "GenerateCoverageReport" generateCoverageReport
     Target.create "ShowCoverageReport" showCoverageReport
     Target.create "WatchTests" watchTests
+    Target.create "RunBenchmarks" runBenchmarks
     Target.create "DotnetPack" dotnetPack
     Target.create "SourceLinkTest" sourceLinkTest
     Target.create "PublishToNuGet" publishToNuget
@@ -745,6 +784,9 @@ let initTargets () =
 
     "DotnetRestore"
     ==>! "WatchTests"
+
+    "DotnetRestore"
+    ==>! "RunBenchmarks"
 
 //-----------------------------------------------------------------------------
 // Target Start

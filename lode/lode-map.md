@@ -26,6 +26,7 @@ read lode/lode-map.md, lode/terminology.md, lode/summary.md
 - [template/summary.md](template/summary.md)
 - [template/template-configuration.md](template/template-configuration.md)
 - [template/library-output.md](template/library-output.md)
+- [template/benchmarks.md](template/benchmarks.md)
 - [template/console-output.md](template/console-output.md)
 - [template/project-outputs.md](template/project-outputs.md)
 - [template/dependencies.md](template/dependencies.md)

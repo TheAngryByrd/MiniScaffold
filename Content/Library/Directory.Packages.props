@@ -26,6 +26,9 @@
     <PackageVersion Include="YoloDev.Expecto.TestSdk" Version="0.16.1" />
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
 
+    <!-- Benchmarks -->
+    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+
     <!-- Build -->
     <PackageVersion Include="Fake.IO.FileSystem" Version="$(FakeVersion)" />
     <PackageVersion Include="Fake.Core.Target" Version="$(FakeVersion)" />

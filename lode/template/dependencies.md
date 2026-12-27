@@ -21,6 +21,7 @@ flowchart LR
 | YoloDev.Expecto.TestSdk | 0.16.1 | 0.16.1 | 0.16.1 |
 | Microsoft.Testing.Extensions.TrxReport | 2.5.3 | 2.5.3 | 2.5.3 |
 | altcover | - | 9.1.2 | 9.1.2 |
+| BenchmarkDotNet | - | 0.15.8 | - |
 | Argu | 6.2.5 | - | 6.2.5 |
 | MSBuild.StructuredLogger | 2.3.269 | 2.3.269 | 2.3.269 |
 | FSharp.Analyzers.Build | - | 0.5.0 | 0.5.0 |
@@ -46,7 +47,7 @@ The root tool restore and the format on build are in [../build/msbuild-infrastru
 
 ## Lock files
 
-Each `Directory.Packages.props` sets `RestorePackagesWithLockFile`. The template package ships no `packages.lock.json` (`MiniScaffold.csproj` excludes them), so the first solution restore of a generated repository writes one for `src`, `tests`, and `build`. A restore of one project writes the lock files of that project and of the projects it references.
+Each `Directory.Packages.props` sets `RestorePackagesWithLockFile`. The template package ships no `packages.lock.json` (`MiniScaffold.csproj` excludes them), so the first solution restore of a generated repository writes one for `src`, `tests`, `benchmarks`, and `build`. A restore of one project writes the lock files of that project and of the projects it references.
 
 The library sets locked mode only on CI:
 

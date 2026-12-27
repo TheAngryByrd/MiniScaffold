@@ -50,6 +50,7 @@ The hive is lazy and the test process deletes it on `ProcessExit`. The tests do 
 `Assert.``project can build target``` calls `Builds.executeBuild`, which runs `bash ./build.sh <target>` or `cmd.exe /c .\build.cmd <target>`.
 Before the run, it removes `MSBuildSDKsPath` and `MSBuildExtensionsPath` and sets `MSBUILDDISABLENODEREUSE=1`.
 `build target with failure expected` passes only when the build fails.
+`Builds.executeBuildWithArguments` passes a list of arguments to `build.sh` or `build.cmd`, for example `RunBenchmarks -- --job Dry`.
 
 ## Groups
 
@@ -69,6 +70,16 @@ Before the run, it removes `MSBuildSDKsPath` and `MSBuildExtensionsPath` and set
 ```fsharp
 Assert.``tests ran on each target framework`` "MyCoolLib.Tests" [ "net10.0"; "net11.0" ]
 ```
+
+## Benchmark cases
+
+- The `MyCoolLib` case runs these checks after `DotnetPack`:
+  - `File exists` for `benchmarks/MyCoolLib.Benchmarks/MyCoolLib.Benchmarks.fsproj`.
+  - ``solution lists the benchmark project`` reads `MyCoolLib.slnx`. The `/benchmarks/` folder must hold exactly that project path.
+  - ``benchmark workflow keeps results off the release branch`` parses `benchmark.yml` and `fsdocs-gh-pages.yml` with YamlDotNet. `env.BENCHMARK_DATA_BRANCH` must differ from the release branch (`main`), `on.push.branches` must be the release branch, the github-action-benchmark step must set `gh-pages-branch: ${{ env.BENCHMARK_DATA_BRANCH }}`, the docs workflow must have the same `BENCHMARK_DATA_BRANCH`, and its `on.workflow_run.workflows` must list the benchmark workflow `name`.
+  - ``dry benchmark run writes the results that the workflow reads`` runs `RunBenchmarks -- --job Dry --exporters json`. It takes the results glob and the output path from the `Combine benchmark results` step, and requires the action `output-file-path` to equal that output path. Each matching file must have benchmarks whose `DisplayInfo` contains `Dry(` (the arguments reached BenchmarkDotNet) and whose `Statistics.Mean` is greater than 0.
+- The `fsharp-data-sample` case checks the slnx entry. Its `DotnetPack` compiles the benchmark project with the namespace `fsharp_data_sample.Benchmarks`.
+- The other library cases build the benchmark project through the solution, but do not run it. See [../template/benchmarks.md](../template/benchmarks.md).
 
 ## Release and publish cases
 
