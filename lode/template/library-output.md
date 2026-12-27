@@ -80,13 +80,13 @@ flowchart LR
 - Fantomas runs on each build through `Directory.Build.targets`. Set `FormatOnBuild=false` to skip it.
 - `src/Directory.Build.props` enables `TreatWarningsAsErrors` and `Nullable`, and adds the Ionide and G-Research analyzers with `GeneratePathProperty="true"`.
 - FSharp.Analyzers.Build runs the analyzers after each `src` build that compiles (see [dependencies.md](dependencies.md)), with the `$(PkgIonide_Analyzers)` and `$(PkgG-Research_FSharp_Analyzers)` paths (`src/Directory.Build.targets`). Analyzer findings do not fail the build.
-- `GenerateCoverageReport` writes the HTML report to `docs/coverage`. `Content/Library/docsSrc/index.md` has no link to it ([issue #226](https://github.com/TheAngryByrd/MiniScaffold/issues/226)).
+- `GenerateCoverageReport` writes the HTML report to `docs/coverage`. The Code Coverage card in `Content/Library/docsSrc/index.md` links to `{{root}}coverage/index.html`. A local `BuildDocs` does not make the report, so the link works only after `GenerateCoverageReport`.
 - With `AltCover=true`, the test runs of the two TFMs run in parallel. AltCover 9 deletes only the settings file of its own run. See [dependencies.md](dependencies.md).
 - Coverage is opt-in through `ENABLE_COVERAGE`, or on when the `GenerateCoverageReport` target runs (`coverageEnabled`). The `publish.yml` comment states: "AltCover doesn't work with Release builds". The generated `build.yml` turns it on for the Debug leg only. See [dependencies.md](dependencies.md#coverage-with-continuousintegrationbuild).
 - `Directory.Packages.props` sets `RestorePackagesWithLockFile`, and sets `RestoreLockedMode` only when `CI` is `true`. The template ships no `packages.lock.json`, so the first restore creates it. See [dependencies.md](dependencies.md).
 - The generated `build.yml` runs Debug and Release on ubuntu, windows, and macOS, plus a devcontainer job.
 - The generated workflows and devcontainer use the versions in [../ci/action-versions.md](../ci/action-versions.md).
-- `fsdocs-gh-pages.yml` runs `./build.sh builddocs` and deploys `docs/` to GitHub Pages.
+- `fsdocs-gh-pages.yml` runs `./build.sh builddocs`, then `./build.sh GenerateCoverageReport`, and deploys `docs/` to GitHub Pages. The coverage step runs the tests, so a test failure stops the docs deployment.
 
 ## Related
 

@@ -35,7 +35,7 @@ I created it because I had to solve an issue with this other thing.
       </div>
     </div>
   </div>
-  <div class="col mb-4 mb-md-0">
+  <div class="col mb-4">
     <div class="card h-100">
       <div class="card-body">
         <h5 class="card-title">Explanations</h5>
@@ -46,7 +46,7 @@ I created it because I had to solve an issue with this other thing.
       </div>
     </div>
   </div>
-  <div class="col">
+  <div class="col mb-4">
     <div class="card h-100">
       <div class="card-body">
         <h5 class="card-title">Api Reference</h5>
@@ -54,6 +54,17 @@ I created it because I had to solve an issue with this other thing.
       </div>
       <div class="card-footer text-right   border-top-0">
         <a href="{{root}}reference/index.html" class="btn btn-primary">Read Api Docs</a>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card h-100">
+      <div class="card-body">
+        <h5 class="card-title">Code Coverage</h5>
+        <p class="card-text">Shows which lines and branches of the library the tests run.</p>
+      </div>
+      <div class="card-footer text-right   border-top-0">
+        <a href="{{root}}coverage/index.html" class="btn btn-primary">View Coverage</a>
       </div>
     </div>
   </div>
