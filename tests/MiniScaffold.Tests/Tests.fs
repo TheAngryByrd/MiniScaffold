@@ -1913,6 +1913,7 @@ stderr:
                         Assert.``API page template is the page template without the edit link``
                         Assert.``docs use the fsdocs search contract``
                         Assert.``CI workflow collects coverage only in Debug``
+                        Assert.``docs workflow publishes the coverage report``
                         Assert.``dependabot config covers the generated repository`` [
                             "FSharp.Core"
                         ]
@@ -1921,6 +1922,7 @@ stderr:
                             "net10.0"
                             "net11.0"
                         ]
+                        Assert.``docs index links to the coverage report``
                     ]
 
 
