@@ -15,7 +15,7 @@ concurrency:
 
 env:
   # fsdocs-gh-pages.yml reads the results from this branch
-  BENCHMARK_DATA_BRANCH: benchmarks
+  BENCHMARK_DATA_BRANCH: MyReleaseBranch-benchmarks
 
 jobs:
   benchmark:

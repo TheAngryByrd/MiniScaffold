@@ -7,9 +7,23 @@ let private failed (summary: Summary) =
     summary.HasCriticalValidationErrors
     || Seq.exists (fun (report: BenchmarkReport) -> not report.Success) summary.Reports
 
+let private informationalOptions = [
+    "--help"
+    "-h"
+    "-?"
+    "--list"
+    "--info"
+    "--version"
+]
+
+let private isInformational argument = List.contains argument informationalOptions
+
 [<EntryPoint>]
 let main argv =
     let switcher = BenchmarkSwitcher.FromAssembly(typeof<SayBenchmarks>.Assembly)
-    let summaries = switcher.Run(argv)
 
-    if Seq.exists failed summaries then 1 else 0
+    match List.ofSeq (switcher.Run(argv)) with
+    | [] when Array.exists isInformational argv -> 0
+    | [] -> 1
+    | summaries when List.exists failed summaries -> 1
+    | _ -> 0

@@ -549,6 +549,10 @@ let runBenchmarks (ctx: TargetParameter) =
     let benchmarkArgs = benchmarkArguments ctx.Context.Arguments
 
     !!benchmarksGlob
+    -- (rootDirectory
+        </> "benchmarks/**/bin/**")
+    -- (rootDirectory
+        </> "benchmarks/**/obj/**")
     |> Seq.iter (fun project ->
         let args =
             Arguments.OfArgs [

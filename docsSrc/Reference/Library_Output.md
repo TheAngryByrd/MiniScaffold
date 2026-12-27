@@ -91,8 +91,8 @@ When you do an initial scaffold, your folder will be filled with this set of fil
 - `.git-blame-ignore-revs` - List of commits to ignore in `git blame` output, typically used for bulk formatting changes.
 - `.gitattributes` - Git attributes file for controlling line endings and diff behavior.
 - `.github\` - Holds all [GitHub] related templates.
-  - `.github\workflows\benchmark.yml` runs the benchmarks on each push to the release branch. [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) adds the results to the `benchmarks` branch. The workflow does not push to the release branch.
-  - `.github\workflows\fsdocs-gh-pages.yml` deploys the documentation. It also runs after each benchmark run, and copies the results from the `benchmarks` branch to `docs\benchmarks\`.
+  - `.github\workflows\benchmark.yml` runs the benchmarks on each push to the release branch. [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) adds the results to the `<release branch>-benchmarks` branch. The workflow does not push to the release branch.
+  - `.github\workflows\fsdocs-gh-pages.yml` deploys the documentation. It also runs after each benchmark run, and copies the results from the `<release branch>-benchmarks` branch to `docs\benchmarks\`.
 - `.gitignore` - Good set of defaults for dotnet related repositories.
 - `.vscode\extensions.json` - File containing all recommended VSCode plugins for this repository.
 - `.vscode\settings.json` - File containing all VSCode settings for this repository.

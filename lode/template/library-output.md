@@ -90,7 +90,7 @@ flowchart LR
 - `Directory.Packages.props` sets `RestorePackagesWithLockFile`, and sets `RestoreLockedMode` only when `CI` is `true`. The template ships no `packages.lock.json`, so the first restore creates it. See [dependencies.md](dependencies.md).
 - The generated `build.yml` runs Debug and Release on ubuntu, windows, and macOS, plus a devcontainer job.
 - The generated workflows and devcontainer use the versions in [../ci/action-versions.md](../ci/action-versions.md).
-- `fsdocs-gh-pages.yml` runs `./build.sh builddocs`, copies the benchmark results from the `benchmarks` branch to `docs/benchmarks/`, and deploys `docs/` to GitHub Pages. See [benchmarks.md](benchmarks.md).
+- `fsdocs-gh-pages.yml` runs `./build.sh builddocs`, copies the benchmark results from the `MyReleaseBranch-benchmarks` branch to `docs/benchmarks/`, and deploys `docs/` to GitHub Pages. See [benchmarks.md](benchmarks.md).
 
 ## Related
 

@@ -9,7 +9,7 @@ flowchart LR
     Bench -->|"./build.sh RunBenchmarks -- --exporters json"| Results["BenchmarkDotNet.Artifacts/results/*-report-full-compressed.json"]
     Results -->|jq merge| Combined["BenchmarkDotNet.Artifacts/benchmark-results.json"]
     Combined --> Action["github-action-benchmark@v1"]
-    Action -->|"auto-push on MyReleaseBranch only"| Data["benchmarks branch: benchmarks/data.js, benchmarks/index.html"]
+    Action -->|"auto-push on MyReleaseBranch only"| Data["MyReleaseBranch-benchmarks branch: benchmarks/data.js, benchmarks/index.html"]
     Bench -->|workflow_run completed, success| Docs["fsdocs-gh-pages.yml"]
     Data -->|git archive| Site["docs/benchmarks/ in the Pages artifact"]
     Docs --> Site
@@ -23,7 +23,7 @@ flowchart LR
 - FSharp.Core comes through the `src` project reference. `BenchmarkDotNet` `0.15.8` is in `Directory.Packages.props`. Its 24 restored packages had no NuGet advisory when the version was chosen, so `NuGetAuditMode=all` in CI does not fail restore.
 - One TFM keeps the benchmark job short, and the chart has one series for each benchmark. `net10.0` is the LTS runtime that `build/build.fsproj` also needs, so each workflow already installs it.
 
-`Program.fs` uses `BenchmarkSwitcher`, so `--filter`, `--job`, `--exporters`, `--list`, and the other console arguments work. It returns 1 when a summary has critical validation errors or a failed report:
+`Program.fs` uses `BenchmarkSwitcher`, so `--filter`, `--job`, `--exporters`, `--list`, and the other console arguments work. It returns 1 when a summary has critical validation errors or a failed report. It also returns 1 when the run makes no summary, for example after an argument error or a filter that matches nothing, unless an argument is `--help`, `-h`, `-?`, `--list`, `--info`, or `--version`:
 
 ```fsharp
 let private failed (summary: Summary) =
@@ -38,7 +38,7 @@ let private failed (summary: Summary) =
 ==>! "RunBenchmarks"
 ```
 
-- `runBenchmarks` runs `dotnet run --project <proj> --configuration Release -- <args>` for each `benchmarks/**/*.??proj`, with the repository root as working directory. BenchmarkDotNet therefore writes `BenchmarkDotNet.Artifacts/` at the root. `.gitignore` ignores it.
+- `runBenchmarks` runs `dotnet run --project <proj> --configuration Release -- <args>` for each `benchmarks/**/*.??proj` outside `bin/` and `obj/`, with the repository root as working directory. With `--keepFiles`, BenchmarkDotNet keeps its generated `.csproj` under `bin/`, and the target must not run it. BenchmarkDotNet therefore writes `BenchmarkDotNet.Artifacts/` at the root. `.gitignore` ignores it.
 - The FAKE arguments after `--` go to BenchmarkDotNet: `./build.sh RunBenchmarks -- --job Dry`. FAKE takes `[--] [<targetargs>...]`, and `ctx.Context.Arguments` holds them.
 - `benchmarkArguments` adds `--filter *` when no argument is `-f`, `--filter`, `--anyCategories`, `--allCategories`, or `--attribute`. Without a filter, `BenchmarkSwitcher` asks on the console which benchmark to run. BenchmarkDotNet joins two or more filters as a union, so an added `*` would select every benchmark.
 - `runBenchmarks` passes `-p:FormatOnBuild=false` to `dotnet run`. Fantomas must not change tracked files before github-action-benchmark runs `git switch` to the data branch.
@@ -47,7 +47,7 @@ let private failed (summary: Summary) =
 
 ## Result storage
 
-`benchmark.yml` writes to a separate data branch (`env.BENCHMARK_DATA_BRANCH: benchmarks`), not to `MyReleaseBranch`. Branch protection on the release branch blocked the design that committed results to `docs/benchmarks` on the release branch (closed PR #318).
+`benchmark.yml` writes to a separate data branch (`env.BENCHMARK_DATA_BRANCH: MyReleaseBranch-benchmarks`), not to `MyReleaseBranch`. The template derives the name from the release branch, so the two names are never equal, also for `--releaseBranch benchmarks`. Branch protection on the release branch blocked the design that committed results to `docs/benchmarks` on the release branch (closed PR #318).
 
 - The docs site deploys with `actions/upload-pages-artifact` and `actions/deploy-pages`, so GitHub Pages does not serve a branch. `fsdocs-gh-pages.yml` copies the data into the artifact:
 
@@ -78,7 +78,7 @@ fi
 
 - `benchmark.yml`: workflow `contents: read`, job `contents: write` (data branch push and commit comments). `concurrency: benchmark` with `cancel-in-progress: false` serializes the pushes.
 - `fsdocs-gh-pages.yml`: `contents: read`, `pages: write`, `id-token: write`, as before. The data branch fetch needs only `contents: read`.
-- A ruleset that protects all branches also blocks the `benchmarks` branch. The generated README tells users not to protect it.
+- A ruleset that protects all branches also blocks the `MyReleaseBranch-benchmarks` branch. The generated README tells users not to protect it.
 
 ## Tests
 

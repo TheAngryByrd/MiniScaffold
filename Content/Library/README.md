@@ -139,7 +139,7 @@ The `benchmarks` folder holds [BenchmarkDotNet](https://benchmarkdotnet.org/) pr
 
 The [Benchmark workflow](https://github.com/MyGithubUsername/MyLib.1/blob/MyReleaseBranch/.github/workflows/benchmark.yml) runs the benchmarks on each push to `MyReleaseBranch`. It uses [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) to keep the results:
 
-1. The workflow creates the `benchmarks` branch if it does not exist. This branch holds only the benchmark data. Do not protect this branch.
+1. The workflow creates the `MyReleaseBranch-benchmarks` branch if it does not exist. This branch holds only the benchmark data. Do not protect this branch.
 2. The workflow adds the results to `benchmarks/data.js` on that branch. It does not push to `MyReleaseBranch`.
 3. When a result is more than 2 times slower than the previous result, the workflow adds a comment to the commit.
 4. After the workflow completes, the docs workflow copies the results to `docs/benchmarks/`. The chart is at `https://MyGithubUsername.github.io/MyLib.1/benchmarks/`.

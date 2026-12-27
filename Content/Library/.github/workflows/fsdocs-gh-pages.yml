@@ -28,7 +28,7 @@ concurrency:
 
 env:
   # benchmark.yml stores the results on this branch
-  BENCHMARK_DATA_BRANCH: benchmarks
+  BENCHMARK_DATA_BRANCH: MyReleaseBranch-benchmarks
 
 jobs:
   # Build job
