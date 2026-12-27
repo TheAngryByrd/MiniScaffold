@@ -24,6 +24,7 @@ dotnet new mini-scaffold -n MyCoolNewApp --githubUsername MyGithubUsername --out
 
 - [template-configuration.md](template-configuration.md) - parameters, sources, placeholder tokens, and the post action.
 - [library-output.md](library-output.md) - the generated library repository.
+- [benchmarks.md](benchmarks.md) - the generated library benchmarks and the benchmark history on the docs site.
 - [console-output.md](console-output.md) - the generated console repository.
 - [project-outputs.md](project-outputs.md) - the single-project outputs for an existing solution.
 - [dependencies.md](dependencies.md) - package and tool versions, lock files, SourceLink, AltCover, and analyzers.

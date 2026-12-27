@@ -776,6 +776,173 @@ module Assert =
                 deleteWithRetry maxDeleteRetries
             )
 
+    let ``solution lists the benchmark project`` projectName (d: DirectoryInfo) =
+        let solution = XDocument.Load(Path.Combine(d.FullName, $"{projectName}.slnx"))
+
+        let attribute name (element: XElement) =
+            match element.Attribute(XName.Get name) with
+            | null -> failtestf "%s is missing attribute %s" (string element) name
+            | value -> value.Value
+
+        let benchmarkProjects =
+            solution.Descendants(XName.Get "Folder")
+            |> Seq.filter (fun folder -> attribute "Name" folder = "/benchmarks/")
+            |> Seq.collect (fun folder -> folder.Elements(XName.Get "Project"))
+            |> Seq.map (attribute "Path")
+            |> List.ofSeq
+
+        Expect.equal
+            benchmarkProjects
+            [ $"benchmarks/{projectName}.Benchmarks/{projectName}.Benchmarks.fsproj" ]
+            "The solution should list the benchmark project in the /benchmarks/ folder"
+
+    let private yamlPath (path: string) (value: obj) =
+        let child (value: obj) (key: string) =
+            match value with
+            | :? Collections.Generic.IDictionary<obj, obj> as map ->
+                match map.TryGetValue key with
+                | true, child -> child
+                | _ -> failtestf "The workflow should have the key %s of %s" key path
+            | other ->
+                failtestf "The workflow key %s of %s should be in a mapping, not %A" key path other
+
+        path.Split('.')
+        |> Array.fold child value
+
+    let private yamlSequence (value: obj) =
+        match value with
+        | :? Collections.Generic.IList<obj> as items -> List.ofSeq items
+        | other -> failtestf "The workflow value should be a YAML sequence, not %A" other
+
+    let private workflow (d: DirectoryInfo) name =
+        let text = File.ReadAllText(Path.Combine(d.FullName, ".github", "workflows", name))
+        YamlDotNet.Serialization.Deserializer().Deserialize<obj>(text)
+
+    let private benchmarkStep (key: string) (prefix: string) (d: DirectoryInfo) =
+        let matches (step: obj) =
+            match step with
+            | :? Collections.Generic.IDictionary<obj, obj> as map ->
+                match map.TryGetValue key with
+                | true, value -> (string value).StartsWith(prefix, StringComparison.Ordinal)
+                | _ -> false
+            | _ -> false
+
+        workflow d "benchmark.yml"
+        |> yamlPath "jobs.benchmark.steps"
+        |> yamlSequence
+        |> List.filter matches
+        |> function
+            | [ step ] -> step
+            | found ->
+                failtestf "benchmark.yml should have one step with %s %s*: %A" key prefix found
+
+    let ``benchmark workflow keeps results off the release branch``
+        releaseBranch
+        (d: DirectoryInfo)
+        =
+        let benchmark = workflow d "benchmark.yml"
+        let docs = workflow d "fsdocs-gh-pages.yml"
+
+        let dataBranch =
+            benchmark
+            |> yamlPath "env.BENCHMARK_DATA_BRANCH"
+            |> string
+
+        Expect.notEqual
+            dataBranch
+            releaseBranch
+            "Benchmark data should not go to the release branch"
+
+        Expect.equal
+            (benchmark
+             |> yamlPath "on.push.branches"
+             |> yamlSequence)
+            [ box releaseBranch ]
+            "The benchmark workflow should run on pushes to the release branch"
+
+        Expect.equal
+            (benchmarkStep "uses" "benchmark-action/github-action-benchmark@" d
+             |> yamlPath "with.gh-pages-branch"
+             |> string)
+            "${{ env.BENCHMARK_DATA_BRANCH }}"
+            "github-action-benchmark should push to the benchmark data branch"
+
+        Expect.equal
+            (docs
+             |> yamlPath "env.BENCHMARK_DATA_BRANCH"
+             |> string)
+            dataBranch
+            "The docs workflow should read the branch that the benchmark workflow writes"
+
+        Expect.contains
+            (docs
+             |> yamlPath "on.workflow_run.workflows"
+             |> yamlSequence)
+            (yamlPath "name" benchmark)
+            "The docs workflow should run after the benchmark workflow"
+
+    let ``dry benchmark run writes the results that the workflow reads`` (d: DirectoryInfo) =
+        Builds.executeBuildWithArguments d.FullName [
+            "RunBenchmarks"
+            "--"
+            "--job"
+            "Dry"
+            "--exporters"
+            "json"
+        ]
+
+        let combine =
+            benchmarkStep "name" "Combine benchmark results" d
+            |> yamlPath "run"
+            |> string
+
+        let paths =
+            Text.RegularExpressions.Regex.Match(
+                combine,
+                @"BenchmarkDotNet\.Artifacts/results/(?<pattern>\S+)\s*>\s*(?<output>\S+)"
+            )
+
+        Expect.isTrue paths.Success $"Combine benchmark results should read the results: {combine}"
+
+        Expect.equal
+            (benchmarkStep "uses" "benchmark-action/github-action-benchmark@" d
+             |> yamlPath "with.output-file-path"
+             |> string)
+            paths.Groups["output"].Value
+            "github-action-benchmark should read the combined results"
+
+        let results =
+            Directory.GetFiles(
+                Path.Combine(d.FullName, "BenchmarkDotNet.Artifacts", "results"),
+                paths.Groups["pattern"].Value
+            )
+
+        Expect.isNonEmpty
+            results
+            "RunBenchmarks should write the JSON results that the workflow reads"
+
+        for result in results do
+            use json = Text.Json.JsonDocument.Parse(File.ReadAllText result)
+
+            let benchmarks =
+                json.RootElement.GetProperty("Benchmarks").EnumerateArray()
+                |> List.ofSeq
+
+            Expect.isNonEmpty benchmarks $"{result} should have benchmarks"
+
+            for benchmark in benchmarks do
+                let name = benchmark.GetProperty("FullName").GetString()
+
+                Expect.stringContains
+                    (benchmark.GetProperty("DisplayInfo").GetString())
+                    "Dry("
+                    $"{name} should run with the job that RunBenchmarks passes through"
+
+                Expect.isGreaterThan
+                    (benchmark.GetProperty("Statistics").GetProperty("Mean").GetDouble())
+                    0.
+                    $"{name} should have a mean"
+
 module Effect =
     open System
     open Fake.IO

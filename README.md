@@ -43,6 +43,8 @@ This takes away the ambiguity that developers face when creating an OSS project.
     - To build, install the [.NET SDK](https://dotnet.microsoft.com/download) that `global.json` specifies, and the .NET 10 runtime for the build project and the `net10.0` tests
 - [Sourcelink](https://github.com/dotnet/sourcelink) which enables a great source debugging experience for your users, by adding source control metadata to your built assets
 - [Documentation Generation](https://github.com/fsprojects/FSharp.Formatting) - Generates Documentation from markdown files, fsx files, and the [XML Documentation Comments](https://docs.microsoft.com/en-us/dotnet/csharp/programming-guide/xmldoc/) from your library.
+- [Benchmarks](https://en.wikipedia.org/wiki/Benchmark_(computing)) via [BenchmarkDotNet](https://benchmarkdotnet.org/)
+    - [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) shows the results of each release branch commit on the documentation site
 - [Continuous deployment](https://en.wikipedia.org/wiki/Continuous_deployment) via [GitHub Actions](https://github.com/features/actions)
     - [Publish to NuGet] - Pushes NuGet packages to [NuGet](https://docs.microsoft.com/en-us/nuget/what-is-nuget)
         - Generates [Package Version](https://docs.microsoft.com/en-us/nuget/reference/nuspec#version) from `CHANGELOG.md`
@@ -178,6 +180,8 @@ Appveyor's conventions around generating URLs based on the project name has some
 * [Source Link](https://github.com/ctaggart/SourceLink)
 * [AltCover](https://github.com/SteveGilham/altcover)
 * [ReportGenerator](https://github.com/danielpalme/ReportGenerator)
+* [BenchmarkDotNet](https://github.com/dotnet/BenchmarkDotNet)
+* [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark)
 * [Fantomas](https://github.com/fsprojects/fantomas)
 * [Argu](https://github.com/fsprojects/Argu)
 * [dotnet-packaging](https://github.com/qmfrederik/dotnet-packaging)

@@ -103,6 +103,7 @@ src/MyLib.1/bin/
 - `GenerateCoverageReport` - Code coverage is run during `DotnetTest`, and this target writes a report to `docs/coverage` with [ReportGenerator](https://github.com/danielpalme/ReportGenerator). The documentation index links to this report, and the `Deploy Docs` workflow publishes it. `BuildDocs` deletes `docs/coverage`, so run `GenerateCoverageReport` after `BuildDocs`.
 - `ShowCoverageReport` - Shows the report generated in `GenerateCoverageReport`.
 - `WatchTests` - Runs [dotnet watch](https://docs.microsoft.com/en-us/aspnet/core/tutorials/dotnet-watch?view=aspnetcore-3.0) with the test projects. Useful for rapid feedback loops.
+- [`RunBenchmarks`](#running-benchmarks) - Runs each [BenchmarkDotNet](https://benchmarkdotnet.org/) project in `benchmarks` in the Release configuration. Arguments after `--` go to BenchmarkDotNet. The default build does not run this target.
 - `DotnetPack` - Runs [dotnet pack](https://docs.microsoft.com/en-us/dotnet/core/tools/dotnet-pack). This includes running [Source Link](https://github.com/dotnet/sourcelink).
 - `SourceLinkTest` - Runs a Source Link test tool to verify Source Links were properly generated.
 - `PublishToNuGet` - Publishes the NuGet packages generated in `DotnetPack` to NuGet via [nuget push](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-nuget-push). Runs only from `Github Actions`.
@@ -123,6 +124,29 @@ The test projects run on [Microsoft.Testing.Platform](https://learn.microsoft.co
 - `dotnet test` runs the tests. Select tests with `--filter`, for example `dotnet test --filter "FullyQualifiedName~samples"`.
 - The test application does not take the Expecto command-line arguments, such as `--sequenced` or `--summary`. Put Expecto settings in a `.runsettings` file and pass it with `dotnet test --settings <file>`.
 - The telemetry extension of Microsoft.Testing.Platform is on by default. Set `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` to turn it off.
+
+---
+
+
+### Running benchmarks
+
+The `benchmarks` folder holds [BenchmarkDotNet](https://benchmarkdotnet.org/) projects. The benchmark projects target `net10.0`.
+
+`benchmarks/MyLib.1.Benchmarks/HashingBenchmarks.fs` is an example. It compares SHA256 and MD5 for inputs of 1,000 and 10,000 bytes. SHA256 is the baseline, so the results show the ratio of MD5 to SHA256. Replace the example with benchmarks of the code in `src`. The project already references `src/MyLib.1`.
+
+- `./build.sh RunBenchmarks` runs all benchmarks. On Windows, use `build.cmd RunBenchmarks`.
+- Put BenchmarkDotNet [arguments](https://benchmarkdotnet.org/articles/guides/console-args.html) after `--`. For example, `./build.sh RunBenchmarks -- --job Dry --filter "*Hashing*"` runs the matching benchmarks one time.
+- If you do not give `--filter`, `--anyCategories`, `--allCategories`, or `--attribute`, the target adds `--filter "*"`.
+- BenchmarkDotNet writes the results to `BenchmarkDotNet.Artifacts/`. Git ignores this folder.
+
+The [Benchmark workflow](https://github.com/MyGithubUsername/MyLib.1/blob/MyReleaseBranch/.github/workflows/benchmark.yml) runs the benchmarks on each push to `MyReleaseBranch`. It uses [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) to keep the results:
+
+1. The workflow creates the `MyReleaseBranch-benchmarks` branch if it does not exist. This branch holds only the benchmark data. Do not protect this branch.
+2. The workflow adds the results to `benchmarks/data.js` on that branch. It does not push to `MyReleaseBranch`.
+3. When a result is more than 2 times slower than the previous result, the workflow adds a comment to the commit.
+4. After the workflow completes, the docs workflow copies the results to `docs/benchmarks/`. The chart is at `https://MyGithubUsername.github.io/MyLib.1/benchmarks/`.
+
+The workflow reads every `BenchmarkDotNet.Artifacts/results/*-report-full-compressed.json` file, so new benchmark classes and projects do not need a workflow change.
 
 ---
 

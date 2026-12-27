@@ -278,5 +278,6 @@ tmp/
 temp/
 .fsdocs
 docs/
+BenchmarkDotNet.Artifacts/
 
 lode/tmp/

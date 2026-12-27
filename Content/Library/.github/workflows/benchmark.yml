@@ -1,0 +1,64 @@
+name: Benchmark
+
+on:
+  push:
+    branches:
+      - MyReleaseBranch
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark
+  cancel-in-progress: false
+
+env:
+  # fsdocs-gh-pages.yml reads the results from this branch
+  BENCHMARK_DATA_BRANCH: MyReleaseBranch-benchmarks
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    permissions:
+      # Push to the benchmark data branch and comment on the commit when an alert happens
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup necessary dotnet SDKs
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: |
+            10.x
+            11.x
+      - name: Run benchmarks
+        run: |
+          chmod +x ./build.sh
+          ./build.sh RunBenchmarks -- --exporters json
+        env:
+          CI: true
+      - name: Combine benchmark results
+        run: |
+          jq -s '{Benchmarks: [.[].Benchmarks[]]}' BenchmarkDotNet.Artifacts/results/*-report-full-compressed.json > BenchmarkDotNet.Artifacts/benchmark-results.json
+      - name: Create benchmark data branch
+        run: |
+          if ! git ls-remote --exit-code --heads origin "$BENCHMARK_DATA_BRANCH" > /dev/null; then
+            commit=$(git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit-tree "$(git mktree < /dev/null)" -m "Create benchmark data branch")
+            git push origin "$commit:refs/heads/$BENCHMARK_DATA_BRANCH"
+          fi
+      - name: Store benchmark results
+        uses: benchmark-action/github-action-benchmark@v1
+        with:
+          name: MyLib.1 Benchmarks
+          tool: benchmarkdotnet
+          output-file-path: BenchmarkDotNet.Artifacts/benchmark-results.json
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          gh-pages-branch: ${{ env.BENCHMARK_DATA_BRANCH }}
+          benchmark-data-dir-path: benchmarks
+          auto-push: ${{ github.ref == 'refs/heads/MyReleaseBranch' }}
+          summary-always: true
+          alert-threshold: '200%'
+          comment-on-alert: true
+          fail-on-alert: false
+          alert-comment-cc-users: '@MyGithubUsername'

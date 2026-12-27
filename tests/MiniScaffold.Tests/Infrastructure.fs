@@ -403,20 +403,20 @@ module Builds =
         else
             File.WriteAllText(Path.Combine(destination, "process.txt"), diagnostics)
 
-    let private buildStartInfo workingDir testTarget =
+    let private buildStartInfoWithArguments workingDir (buildArguments: string list) =
         let cmd, args =
             if not (OperatingSystem.IsWindows()) then
                 "bash",
                 [
                     sprintf "./build.sh"
-                    testTarget
+                    yield! buildArguments
                 ]
             else
                 "cmd.exe",
                 [
                     "/c"
                     ".\\build.cmd"
-                    testTarget
+                    yield! buildArguments
                 ]
 
         let startInfo =
@@ -442,6 +442,9 @@ module Builds =
         startInfo.Environment["MSBUILDDISABLENODEREUSE"] <- "1"
         startInfo
 
+    let private buildStartInfo workingDir testTarget =
+        buildStartInfoWithArguments workingDir [ testTarget ]
+
     let internal executeBuildWithDiagnostics destination drainTimeout workingDir testTarget =
         buildStartInfo workingDir testTarget
         |> executeProcess destination drainTimeout
@@ -465,3 +468,9 @@ module Builds =
 
     let executeBuild workingDir testTarget =
         executeBuildWithEnvironment [] workingDir testTarget
+
+    let executeBuildWithArguments workingDir buildArguments =
+        let destination = Path.Combine(diagnosticsRoot, Guid.NewGuid().ToString("N"))
+
+        buildStartInfoWithArguments workingDir buildArguments
+        |> executeProcess destination (TimeSpan.FromSeconds 30.)

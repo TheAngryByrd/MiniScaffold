@@ -20,6 +20,7 @@ When you do an initial scaffold, your folder will be filled with this set of fil
     │   ├── ISSUE_TEMPLATE.md
     │   ├── PULL_REQUEST_TEMPLATE.md
     │   └── workflows
+    │       ├── benchmark.yml
     │       ├── build.yml
     │       ├── fsdocs-gh-pages.yml
     │       └── publish.yml
@@ -36,6 +37,12 @@ When you do an initial scaffold, your folder will be filled with this set of fil
     ├── MyLib.1.slnx
     ├── NuGet.config
     ├── README.md
+    ├── benchmarks
+    │   ├── Directory.Build.props
+    │   └── MyLib.1.Benchmarks
+    │       ├── HashingBenchmarks.fs
+    │       ├── MyLib.1.Benchmarks.fsproj
+    │       └── Program.fs
     ├── build
     │   ├── Changelog.fs
     │   ├── FsDocs.fs
@@ -84,6 +91,8 @@ When you do an initial scaffold, your folder will be filled with this set of fil
 - `.git-blame-ignore-revs` - List of commits to ignore in `git blame` output, typically used for bulk formatting changes.
 - `.gitattributes` - Git attributes file for controlling line endings and diff behavior.
 - `.github\` - Holds all [GitHub] related templates.
+  - `.github\workflows\benchmark.yml` runs the benchmarks on each push to the release branch. [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) adds the results to the `<release branch>-benchmarks` branch. The workflow does not push to the release branch.
+  - `.github\workflows\fsdocs-gh-pages.yml` deploys the documentation. It also runs after each benchmark run, and copies the results from the `<release branch>-benchmarks` branch to `docs\benchmarks\`.
 - `.gitignore` - Good set of defaults for dotnet related repositories.
 - `.vscode\extensions.json` - File containing all recommended VSCode plugins for this repository.
 - `.vscode\settings.json` - File containing all VSCode settings for this repository.
@@ -96,6 +105,7 @@ When you do an initial scaffold, your folder will be filled with this set of fil
 - `NuGet.config` - NuGet configuration file for package sources.
 - `README.md` - The text file that introduces and explains a project.
 - `CHANGELOG.md` - The text file containing versioning, date, and release notes.
+- `benchmarks\` - Folder containing [BenchmarkDotNet](https://benchmarkdotnet.org/) projects for your code in `src`. The `RunBenchmarks` build target runs them in the Release configuration. The benchmark projects target `net10.0`, and the solution file lists them in the `/benchmarks/` folder.
 - `build.cmd` - Windows specific entry point for building the repository.
 - `build.sh` - Nix specific entry point for building the repository.
 - `build\` - Build script for building the repository. See [FAKE Docs](https://fake.build/) for more info.

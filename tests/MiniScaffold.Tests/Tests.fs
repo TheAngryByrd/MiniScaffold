@@ -1903,6 +1903,11 @@ stderr:
                             "net11.0"
                         ]
                         Assert.``assembly info values are set after pack`` "MyCoolLib"
+                        Assert.``File exists``
+                            "benchmarks/MyCoolLib.Benchmarks/MyCoolLib.Benchmarks.fsproj"
+                        Assert.``solution lists the benchmark project`` "MyCoolLib"
+                        Assert.``benchmark workflow keeps results off the release branch`` "main"
+                        Assert.``dry benchmark run writes the results that the workflow reads``
                         Assert.``project can build target`` "BuildDocs"
                         Assert.``docs have no unresolved substitutions``
                         Assert.``API page template is the page template without the edit link``
@@ -1982,6 +1987,7 @@ stderr:
                     [
                         yield! projectStructureAsserts
                         Assert.``project can build target`` "DotnetPack"
+                        Assert.``solution lists the benchmark project`` "fsharp-data-sample"
                     ]
                     Console,
                     testCase,

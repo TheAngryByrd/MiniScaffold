@@ -5,6 +5,12 @@ on:
   push:
     branches: ["MyReleaseBranch"]
 
+  # Runs after each benchmark run to publish its results
+  workflow_run:
+    workflows: ["Benchmark"]
+    types: [completed]
+    branches: ["MyReleaseBranch"]
+
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
@@ -20,13 +26,20 @@ concurrency:
   group: "pages"
   cancel-in-progress: false
 
+env:
+  # benchmark.yml stores the results on this branch
+  BENCHMARK_DATA_BRANCH: MyReleaseBranch-benchmarks
+
 jobs:
   # Build job
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && 'MyReleaseBranch' || github.sha }}
       - name: Setup Pages
         uses: actions/configure-pages@v6
       - name: Setup necessary dotnet SDKs
@@ -40,6 +53,14 @@ jobs:
         run: |
           chmod +x ./build.sh
           ./build.sh builddocs
+      - name: Add benchmark results
+        run: |
+          if git ls-remote --exit-code --heads origin "$BENCHMARK_DATA_BRANCH" > /dev/null; then
+            git fetch --depth 1 origin "$BENCHMARK_DATA_BRANCH"
+            if git cat-file -e FETCH_HEAD:benchmarks 2> /dev/null; then
+              git archive FETCH_HEAD benchmarks | tar -x -C docs
+            fi
+          fi
 
       - name: Generate Coverage Report
         run: ./build.sh GenerateCoverageReport

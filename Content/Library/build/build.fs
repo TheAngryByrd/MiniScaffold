@@ -68,6 +68,10 @@ let testsGlob =
     rootDirectory
     </> "tests/**/*.??proj"
 
+let benchmarksGlob =
+    rootDirectory
+    </> "benchmarks/**/*.??proj"
+
 let srcAndTest =
     !!srcGlob
     ++ testsGlob
@@ -313,6 +317,7 @@ let clean _ =
 
     !!srcGlob
     ++ testsGlob
+    ++ benchmarksGlob
     |> Seq.collect (fun p ->
         [
             "bin"
@@ -520,6 +525,64 @@ let watchTests _ =
 
     cancelEvent.Cancel <- true
 
+let benchmarkArguments (arguments: string list) =
+    let filterOptions = [
+        "-f"
+        "--filter"
+        "--anyCategories"
+        "--allCategories"
+        "--attribute"
+    ]
+
+    let isFilter (argument: string) =
+        let option = argument.Split('=').[0]
+
+        filterOptions
+        |> List.exists (fun filterOption ->
+            String.Equals(option, filterOption, StringComparison.OrdinalIgnoreCase)
+        )
+
+    if List.exists isFilter arguments then
+        arguments
+    else
+        [
+            yield! arguments
+            "--filter"
+            "*"
+        ]
+
+// The BenchmarkDotNet child build gets MSBuild properties only from the environment
+let benchmarkDotnetOptions (o: DotNet.Options) = {
+    o with
+        WorkingDirectory = rootDirectory
+        Environment =
+            o.Environment
+            |> Map.add "FormatOnBuild" "false"
+}
+
+let runBenchmarks (ctx: TargetParameter) =
+    let benchmarkArgs = benchmarkArguments ctx.Context.Arguments
+
+    !!benchmarksGlob
+    -- (rootDirectory
+        </> "benchmarks/**/bin/**")
+    -- (rootDirectory
+        </> "benchmarks/**/obj/**")
+    |> Seq.iter (fun project ->
+        let args =
+            Arguments.OfArgs [
+                "--project"
+                project
+                "--configuration"
+                "Release"
+                "--"
+                yield! benchmarkArgs
+            ]
+
+        dotnet.run benchmarkDotnetOptions args.ToStartInfo
+        |> failOnBadExitAndPrint
+    )
+
 let dotnetPack ctx =
     // Get release notes with properly-linked version number
     let releaseNotes = Changelog.mkReleaseNotes changelog latestEntry gitHubRepoUrl
@@ -682,6 +745,7 @@ let initTargets () =
     Target.create "GenerateCoverageReport" generateCoverageReport
     Target.create "ShowCoverageReport" showCoverageReport
     Target.create "WatchTests" watchTests
+    Target.create "RunBenchmarks" runBenchmarks
     Target.create "DotnetPack" dotnetPack
     Target.create "SourceLinkTest" sourceLinkTest
     Target.create "PublishToNuGet" publishToNuget
@@ -745,6 +809,9 @@ let initTargets () =
 
     "DotnetRestore"
     ==>! "WatchTests"
+
+    "DotnetRestore"
+    ==>! "RunBenchmarks"
 
 //-----------------------------------------------------------------------------
 // Target Start
