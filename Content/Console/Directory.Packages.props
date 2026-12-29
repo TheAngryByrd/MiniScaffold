@@ -35,7 +35,7 @@
     <PackageVersion Include="Fake.Tools.Git" Version="$(FakeVersion)" />
     <PackageVersion Include="Fake.Api.GitHub" Version="$(FakeVersion)" />
     <PackageVersion Include="Fake.BuildServer.GitHubActions" Version="$(FakeVersion)" />
-    <PackageVersion Include="MSBuild.StructuredLogger" Version="2.3.269" />
+    <PackageVersion Include="MSBuild.StructuredLogger" Version="2.3.285" />
     <PackageVersion Include="SharpZipLib" Version="1.4.2" />
 
     <!-- Analyzers -->
